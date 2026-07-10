@@ -1,0 +1,398 @@
+"use client";
+
+/**
+ * Multi-step sell wizard (photos → details → preview → published).
+ * Also powers /sell/[id]/edit via `mode="edit"` + prefilled initial values.
+ *
+ * State never resets on navigation or server errors — validation failures
+ * jump back to the offending step with inline field errors intact.
+ */
+import * as React from "react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { ArrowLeft, ArrowRight, CheckCircle2, Loader2, PartyPopper } from "lucide-react";
+
+import { Button } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
+import { formatPrice } from "@/lib/format";
+import {
+  itemDetailsSchema,
+  MAX_IMAGES,
+  type CategoryValue,
+  type ConditionValue,
+} from "@/lib/validators/item";
+import {
+  PhotoUploader,
+  photoFromUrl,
+  type SellPhoto,
+} from "@/components/sell/photo-uploader";
+import {
+  DetailsStep,
+  EMPTY_DETAILS,
+  type ItemDetailsState,
+} from "@/components/sell/details-step";
+import { PreviewStep } from "@/components/sell/preview-step";
+import { VideoUploader } from "@/components/sell/video-uploader";
+
+const STEPS = [
+  { key: "photos", label: "Photos" },
+  { key: "details", label: "Details" },
+  { key: "preview", label: "Preview" },
+] as const;
+
+export interface SellFormInitialItem {
+  id: string;
+  title: string;
+  description: string;
+  /** Whole rupees (paise / 100). */
+  priceRupees: number;
+  category: CategoryValue;
+  condition: ConditionValue;
+  images: string[];
+  videoUrl?: string | null;
+}
+
+interface SellFormProps {
+  seller: { name: string; hostel: string | null };
+  mode?: "create" | "edit";
+  initialItem?: SellFormInitialItem;
+}
+
+type ApiEnvelope<T> = {
+  success: boolean;
+  data?: T;
+  error?: { code: string; message: string; fields?: Record<string, string> };
+};
+
+/** Maps a server field-error key to the wizard step that owns it. */
+function stepForField(field: string): number {
+  return field.startsWith("images") || field.startsWith("files") ? 0 : 1;
+}
+
+export function SellForm({ seller, mode = "create", initialItem }: SellFormProps) {
+  const router = useRouter();
+
+  const [step, setStep] = React.useState(0);
+  const [photos, setPhotos] = React.useState<SellPhoto[]>(() =>
+    initialItem ? initialItem.images.map(photoFromUrl) : []
+  );
+  const [videoUrl, setVideoUrl] = React.useState<string | null>(
+    initialItem?.videoUrl ?? null
+  );
+  const [videoBusy, setVideoBusy] = React.useState(false);
+  const [details, setDetails] = React.useState<ItemDetailsState>(() =>
+    initialItem
+      ? {
+          title: initialItem.title,
+          description: initialItem.description,
+          price: String(initialItem.priceRupees),
+          category: initialItem.category,
+          condition: initialItem.condition,
+        }
+      : EMPTY_DETAILS
+  );
+  const [errors, setErrors] = React.useState<Record<string, string>>({});
+  const [formError, setFormError] = React.useState<string | null>(null);
+  const [submitting, setSubmitting] = React.useState(false);
+  const [publishedId, setPublishedId] = React.useState<string | null>(null);
+
+  const onDetailChange = (field: keyof ItemDetailsState, value: string) => {
+    setDetails((prev) => ({ ...prev, [field]: value }));
+    // Clear the error for the field being edited so feedback feels live.
+    const errorKey = field === "price" ? "priceRupees" : field;
+    setErrors((prev) => {
+      if (!(errorKey in prev)) return prev;
+      const next = { ...prev };
+      delete next[errorKey];
+      return next;
+    });
+  };
+
+  const readyPhotos = photos.filter((p) => p.status === "done" && p.url);
+  const photosBusy = photos.some(
+    (p) => p.status === "processing" || p.status === "uploading"
+  );
+
+  const detailsCandidate = {
+    title: details.title,
+    description: details.description,
+    priceRupees: /^\d+$/.test(details.price) ? Number(details.price) : NaN,
+    category: details.category,
+    condition: details.condition,
+  };
+
+  const validatePhotos = (): boolean => {
+    if (readyPhotos.length === 0) {
+      setErrors((prev) => ({ ...prev, images: "Add at least one photo to continue" }));
+      return false;
+    }
+    if (photosBusy) {
+      setErrors((prev) => ({
+        ...prev,
+        images: "Hang on — photos are still uploading",
+      }));
+      return false;
+    }
+    if (videoBusy) {
+      setErrors((prev) => ({
+        ...prev,
+        images: "Hang on — your video is still uploading",
+      }));
+      return false;
+    }
+    setErrors((prev) => {
+      const next = { ...prev };
+      delete next.images;
+      return next;
+    });
+    return true;
+  };
+
+  const validateDetails = (): boolean => {
+    const parsed = itemDetailsSchema.safeParse(detailsCandidate);
+    if (parsed.success) return true;
+    const fieldErrors: Record<string, string> = {};
+    for (const issue of parsed.error.issues) {
+      const key = issue.path.join(".") || "_";
+      fieldErrors[key] ??= issue.message;
+    }
+    setErrors((prev) => ({ ...prev, ...fieldErrors }));
+    return false;
+  };
+
+  const goNext = () => {
+    setFormError(null);
+    if (step === 0 && !validatePhotos()) return;
+    if (step === 1 && !validateDetails()) return;
+    setStep((s) => Math.min(s + 1, STEPS.length - 1));
+    window.scrollTo({ top: 0 });
+  };
+
+  const goBack = () => {
+    setFormError(null);
+    setStep((s) => Math.max(s - 1, 0));
+    window.scrollTo({ top: 0 });
+  };
+
+  const publish = async () => {
+    if (!validatePhotos() || !validateDetails()) return;
+    setSubmitting(true);
+    setFormError(null);
+
+    const payload = {
+      title: details.title.trim(),
+      description: details.description.trim(),
+      priceRupees: Number(details.price),
+      category: details.category,
+      condition: details.condition,
+      images: readyPhotos.map((p) => p.url as string),
+      videoUrl,
+    };
+
+    try {
+      const isEdit = mode === "edit" && initialItem;
+      const res = await fetch(isEdit ? `/api/items/${initialItem.id}` : "/api/items", {
+        method: isEdit ? "PATCH" : "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+      const json = (await res.json()) as ApiEnvelope<{ item: { id: string } }>;
+
+      if (!res.ok || !json.success || !json.data) {
+        const fieldErrors = json.error?.fields;
+        if (fieldErrors && Object.keys(fieldErrors).length > 0) {
+          setErrors((prev) => ({ ...prev, ...fieldErrors }));
+          setStep(Math.min(...Object.keys(fieldErrors).map(stepForField)));
+        }
+        setFormError(json.error?.message ?? "Could not publish your listing. Try again.");
+        return;
+      }
+
+      if (isEdit) {
+        router.push("/my-listings");
+        router.refresh();
+        return;
+      }
+      setPublishedId(json.data.item.id);
+      window.scrollTo({ top: 0 });
+    } catch {
+      setFormError("Network error — your listing was not published. Try again.");
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const resetForAnother = () => {
+    setPublishedId(null);
+    setPhotos([]);
+    setVideoUrl(null);
+    setVideoBusy(false);
+    setDetails(EMPTY_DETAILS);
+    setErrors({});
+    setFormError(null);
+    setStep(0);
+    window.scrollTo({ top: 0 });
+  };
+
+  // ---- Published! ----------------------------------------------------------
+  if (publishedId) {
+    return (
+      <div className="mx-auto w-full max-w-md px-4 py-16 text-center">
+        <div className="mx-auto flex size-16 items-center justify-center rounded-full bg-primary/10">
+          <PartyPopper className="size-8 text-primary" aria-hidden />
+        </div>
+        <h1 className="mt-5 text-2xl font-bold text-foreground">You&apos;re live!</h1>
+        <p className="mt-2 text-sm text-muted-foreground">
+          <span className="font-medium text-foreground">{details.title.trim()}</span>{" "}
+          is now listed at {formatPrice(Number(details.price) * 100)}. Buyers across
+          campus can see it right away.
+        </p>
+        <div className="mt-8 flex flex-col gap-2">
+          <Button
+            size="lg"
+            render={<Link href={`/items/${publishedId}`}>View listing</Link>}
+          />
+          <Button variant="outline" size="lg" onClick={resetForAnother}>
+            List another item
+          </Button>
+          <Button variant="ghost" render={<Link href="/my-listings">Go to my listings</Link>} />
+        </div>
+        <p className="mt-6 text-xs text-muted-foreground">
+          How was posting?{" "}
+          <Link
+            href="/feedback"
+            className="font-medium text-primary underline-offset-2 hover:underline"
+          >
+            Share feedback
+          </Link>{" "}
+          <span className="text-muted-foreground/70">(optional)</span>
+        </p>
+      </div>
+    );
+  }
+
+  // ---- Wizard --------------------------------------------------------------
+  return (
+    <div className="mx-auto w-full max-w-xl px-4 py-6">
+      <header className="mb-5">
+        <h1 className="text-xl font-bold text-foreground">
+          {mode === "edit" ? "Edit listing" : "Sell an item"}
+        </h1>
+        <p className="mt-0.5 text-sm text-muted-foreground">
+          {STEPS[step].label} · step {step + 1} of {STEPS.length}
+        </p>
+
+        {/* Slim progress indicator */}
+        <div className="mt-3 flex gap-1.5" role="presentation">
+          {STEPS.map((s, i) => (
+            <div
+              key={s.key}
+              className={cn(
+                "h-1 flex-1 rounded-full transition-colors",
+                i <= step ? "bg-primary" : "bg-border"
+              )}
+            />
+          ))}
+        </div>
+      </header>
+
+      <div aria-live="polite">
+        {step === 0 && (
+          <section aria-label="Photos">
+            <h2 className="mb-1 text-base font-semibold text-foreground">
+              Add photos
+            </h2>
+            <p className="mb-4 text-sm text-muted-foreground">
+              Clear, well-lit photos sell up to 3× faster. Add up to {MAX_IMAGES}.
+            </p>
+            <PhotoUploader photos={photos} setPhotos={setPhotos} error={errors.images} />
+
+            <div className="mt-5">
+              <h3 className="mb-1 text-sm font-semibold text-foreground">
+                Video walkthrough
+              </h3>
+              <p className="mb-3 text-sm text-muted-foreground">
+                A short clip helps buyers see condition and function. Optional.
+              </p>
+              <VideoUploader
+                value={videoUrl}
+                onChange={setVideoUrl}
+                onBusyChange={setVideoBusy}
+              />
+            </div>
+          </section>
+        )}
+
+        {step === 1 && (
+          <section aria-label="Details">
+            <h2 className="mb-4 text-base font-semibold text-foreground">
+              Describe your item
+            </h2>
+            <DetailsStep details={details} errors={errors} onChange={onDetailChange} />
+          </section>
+        )}
+
+        {step === 2 && details.category && details.condition && (
+          <PreviewStep
+            title={details.title.trim()}
+            description={details.description.trim()}
+            priceRupees={Number(details.price)}
+            category={details.category}
+            condition={details.condition}
+            images={readyPhotos.map((p) => p.url as string)}
+            seller={seller}
+          />
+        )}
+      </div>
+
+      {formError && (
+        <p role="alert" className="mt-4 rounded-lg bg-destructive/10 px-3 py-2 text-sm text-destructive">
+          {formError}
+        </p>
+      )}
+
+      <footer className="mt-6 flex items-center justify-between gap-3">
+        {step > 0 ? (
+          <Button variant="outline" size="lg" onClick={goBack} disabled={submitting}>
+            <ArrowLeft data-icon="inline-start" aria-hidden />
+            Back
+          </Button>
+        ) : (
+          <span />
+        )}
+
+        {step < STEPS.length - 1 ? (
+          // Never disabled without a reason: clicking runs validation and
+          // surfaces inline errors, which beats a silently dead button.
+          <Button size="lg" onClick={goNext}>
+            {step === 0 && (photosBusy || videoBusy) ? (
+              <>
+                <Loader2 className="animate-spin" data-icon="inline-start" aria-hidden />
+                Uploading…
+              </>
+            ) : (
+              <>
+                Next
+                <ArrowRight data-icon="inline-end" aria-hidden />
+              </>
+            )}
+          </Button>
+        ) : (
+          <Button size="lg" onClick={publish} disabled={submitting}>
+            {submitting ? (
+              <>
+                <Loader2 className="animate-spin" data-icon="inline-start" aria-hidden />
+                Publishing…
+              </>
+            ) : (
+              <>
+                <CheckCircle2 data-icon="inline-start" aria-hidden />
+                {mode === "edit" ? "Save changes" : "Publish listing"}
+              </>
+            )}
+          </Button>
+        )}
+      </footer>
+    </div>
+  );
+}

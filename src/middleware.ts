@@ -1,0 +1,80 @@
+/**
+ * Route protection at the edge. Verifies the access-token JWT (signature +
+ * expiry) — the cheap check that gates page access. Route handlers and
+ * server components still re-verify and hit the DB for authoritative state;
+ * this is defense-in-depth plus good UX, not the only line of defense.
+ */
+import { NextResponse, type NextRequest } from "next/server";
+import {
+  ACCESS_TOKEN_TTL_SECONDS,
+  signAccessToken,
+  verifyAccessToken,
+  verifyRefreshToken,
+} from "@/lib/auth/jwt";
+import { ACCESS_COOKIE, REFRESH_COOKIE } from "@/lib/auth/cookies";
+import { getPublicOrigin } from "@/lib/http";
+
+const isProd = process.env.NODE_ENV === "production";
+
+export async function middleware(req: NextRequest) {
+  const { pathname, search } = req.nextUrl;
+
+  const token = req.cookies.get(ACCESS_COOKIE)?.value;
+  const payload = token ? await verifyAccessToken(token) : null;
+
+  if (payload) return NextResponse.next();
+
+  // Access token missing/expired → SILENT REFRESH from the refresh cookie so
+  // active users aren't bounced to login every 15 minutes. We mint a fresh
+  // short-lived access token here; role is a hint only (server code always
+  // re-reads the DB for authorization), so USER is safe to stamp.
+  const refresh = req.cookies.get(REFRESH_COOKIE)?.value;
+  const refreshPayload = refresh ? await verifyRefreshToken(refresh) : null;
+
+  if (refreshPayload) {
+    const newAccess = await signAccessToken({
+      sub: refreshPayload.sub,
+      role: "USER",
+    });
+    // Forward the fresh token to THIS request's server components (so the page
+    // renders logged-in), and also set it on the browser response.
+    req.cookies.set(ACCESS_COOKIE, newAccess);
+    const fwd = new Headers(req.headers);
+    fwd.set(
+      "cookie",
+      req.cookies.getAll().map((c) => `${c.name}=${c.value}`).join("; ")
+    );
+    const res = NextResponse.next({ request: { headers: fwd } });
+    res.cookies.set(ACCESS_COOKIE, newAccess, {
+      httpOnly: true,
+      sameSite: "lax",
+      secure: isProd,
+      path: "/",
+      maxAge: ACCESS_TOKEN_TTL_SECONDS,
+    });
+    return res;
+  }
+
+  // No valid session at all → send to login (public origin, not the internal
+  // 0.0.0.0:3000 address behind App Runner).
+  const loginUrl = new URL("/login", getPublicOrigin(req));
+  loginUrl.searchParams.set("next", pathname + search);
+  return NextResponse.redirect(loginUrl);
+}
+
+export const config = {
+  // Tight matcher: only protected app pages. Public pages, /api and static
+  // assets never pass through this middleware.
+  matcher: [
+    "/sell/:path*",
+    "/chats/:path*",
+    "/profile/:path*",
+    "/my-listings/:path*",
+    "/favorites/:path*",
+    "/notifications/:path*",
+    "/feedback/:path*",
+    // NOTE: /admin is intentionally NOT here. It self-gates to a 404 for
+    // non-admins (see requireAdmin/isAdmin), so it stays invisible — a login
+    // redirect from middleware would leak that the path exists.
+  ],
+};

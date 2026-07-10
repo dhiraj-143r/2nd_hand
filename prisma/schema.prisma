@@ -1,0 +1,301 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ============ ENUMS ============
+
+enum Category {
+  BOOKS
+  ELECTRONICS
+  FURNITURE
+  CYCLE
+  APPAREL
+  KITCHEN
+  SPORTS
+  STATIONERY
+  OTHER
+}
+
+enum Condition {
+  LIKE_NEW
+  GOOD
+  FAIR
+}
+
+enum ItemStatus {
+  ACTIVE
+  RESERVED
+  SOLD
+  HIDDEN // moderation takedown
+}
+
+enum NotificationType {
+  NEW_MESSAGE
+  ITEM_FAVORITED
+  ITEM_SOLD
+  REVIEW_RECEIVED
+  NEW_ITEM_ALERT
+  SYSTEM
+}
+
+enum ReportStatus {
+  OPEN
+  RESOLVED
+  DISMISSED
+}
+
+enum Role {
+  USER
+  ADMIN
+}
+
+// ============ MODELS ============
+
+model Campus {
+  id           String   @id @default(cuid())
+  name         String // e.g. "S-VYASA School of Advanced Studies"
+  slug         String   @unique // e.g. "svyasa"
+  // Allowed college email domains for signup (e.g. ["svyasa-sas.edu.in"]).
+  emailDomains String[]
+  active       Boolean  @default(true)
+  // Admin-controlled cross-campus visibility: other campus IDs whose items
+  // THIS campus's students may browse. A campus always sees its own items;
+  // empty list = fully isolated. Only admins edit this.
+  visibleCampusIds String[] @default([])
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  users User[]
+  items Item[]
+}
+
+model User {
+  id            String   @id @default(cuid())
+  email         String   @unique
+  passwordHash  String
+  name          String
+  university    String
+  campusId      String?
+  campus        Campus?  @relation(fields: [campusId], references: [id])
+  hostel        String?
+  phone         String?
+  // Optional WhatsApp alerts: user opted in to be pinged (on `phone`) when
+  // items in `alertCategories` are posted. Empty list + optIn = all categories.
+  whatsappOptIn   Boolean    @default(false)
+  alertCategories Category[] @default([])
+  avatarUrl     String?
+  bio           String?
+  role          Role     @default(USER)
+  emailVerified Boolean  @default(false)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  items              Item[]
+  favorites          Favorite[]
+  buyerConversations  Conversation[] @relation("buyer")
+  sellerConversations Conversation[] @relation("seller")
+  messages           Message[]
+  reviewsGiven       Review[]       @relation("reviewsGiven")
+  reviewsReceived    Review[]       @relation("reviewsReceived")
+  notifications      Notification[]
+  reports            Report[]
+  conversationReports ConversationReport[]
+  feedback           Feedback[]
+  refreshTokens      RefreshToken[]
+  verificationTokens VerificationToken[]
+
+  @@index([university])
+  @@index([campusId])
+}
+
+model Feedback {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  message   String
+  images    String[] @default([]) // optional screenshot URLs from the upload endpoint
+  readAt    DateTime? // admin marks read to clear the unread badge
+  createdAt DateTime @default(now())
+
+  @@index([readAt, createdAt(sort: Desc)])
+}
+
+model RefreshToken {
+  id        String   @id @default(cuid())
+  tokenHash String   @unique
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  expiresAt DateTime
+  revokedAt DateTime?
+  createdAt DateTime @default(now())
+
+  @@index([userId])
+}
+
+model VerificationToken {
+  id        String   @id @default(cuid())
+  tokenHash String   @unique
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  expiresAt DateTime
+  usedAt    DateTime?
+  attempts  Int      @default(0)
+  createdAt DateTime @default(now())
+
+  @@index([userId])
+}
+
+model Item {
+  id          String     @id @default(cuid())
+  sellerId    String
+  seller      User       @relation(fields: [sellerId], references: [id], onDelete: Cascade)
+  // Denormalized from the seller's campus at post time — drives campus-scoped
+  // browsing so a campus's students see the right listings.
+  campusId    String?
+  campus      Campus?    @relation(fields: [campusId], references: [id])
+  title       String
+  description String
+  price       Int // stored in paise — never float
+  category    Category
+  condition   Condition
+  // Optional single walkthrough video per listing. Stored direct-to-S3 in prod
+  // (presigned PUT) or under /uploads/items in local dev — never proxied when
+  // large. Null when the seller didn't add one.
+  videoUrl    String?
+  // How many times this listing's share link has been fired (Web Share sheet
+  // opened or link copied). Feeds an admin "items shared" metric; not shown to
+  // buyers. Incremented by POST /api/items/:id/share (unauthenticated allowed).
+  shareCount  Int        @default(0)
+  status      ItemStatus @default(ACTIVE)
+  createdAt   DateTime   @default(now())
+  updatedAt   DateTime   @updatedAt
+  soldAt      DateTime?
+
+  images        ItemImage[]
+  favorites     Favorite[]
+  conversations Conversation[]
+  reviews       Review[]
+  reports       Report[]
+
+  @@index([status, category, createdAt(sort: Desc)])
+  @@index([status, price])
+  @@index([sellerId, status])
+  @@index([campusId, status, createdAt(sort: Desc)])
+}
+
+model ItemImage {
+  id        String   @id @default(cuid())
+  itemId    String
+  item      Item     @relation(fields: [itemId], references: [id], onDelete: Cascade)
+  url       String
+  position  Int      @default(0)
+  createdAt DateTime @default(now())
+
+  @@index([itemId])
+}
+
+model Favorite {
+  userId    String
+  itemId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  item      Item     @relation(fields: [itemId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+
+  @@id([userId, itemId])
+  @@index([userId, createdAt(sort: Desc)])
+}
+
+model Conversation {
+  id        String   @id @default(cuid())
+  itemId    String
+  item      Item     @relation(fields: [itemId], references: [id], onDelete: Cascade)
+  buyerId   String
+  buyer     User     @relation("buyer", fields: [buyerId], references: [id], onDelete: Cascade)
+  sellerId  String
+  seller    User     @relation("seller", fields: [sellerId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  messages Message[]
+  reports  ConversationReport[]
+
+  @@unique([itemId, buyerId]) // one thread per buyer per item
+  @@index([buyerId, updatedAt(sort: Desc)])
+  @@index([sellerId, updatedAt(sort: Desc)])
+}
+
+model Message {
+  id             String       @id @default(cuid())
+  conversationId String
+  conversation   Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  senderId       String
+  sender         User         @relation(fields: [senderId], references: [id], onDelete: Cascade)
+  body           String
+  readAt         DateTime?
+  createdAt      DateTime     @default(now())
+
+  @@index([conversationId, createdAt])
+}
+
+model Review {
+  id             String   @id @default(cuid())
+  reviewerId     String
+  reviewer       User     @relation("reviewsGiven", fields: [reviewerId], references: [id], onDelete: Cascade)
+  reviewedUserId String
+  reviewedUser   User     @relation("reviewsReceived", fields: [reviewedUserId], references: [id], onDelete: Cascade)
+  itemId         String
+  item           Item     @relation(fields: [itemId], references: [id], onDelete: Cascade)
+  rating         Int // 1-5, validated at API layer
+  comment        String?
+  createdAt      DateTime @default(now())
+
+  @@unique([reviewerId, itemId]) // one review per buyer per item
+  @@index([reviewedUserId])
+}
+
+model Notification {
+  id        String           @id @default(cuid())
+  userId    String
+  user      User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  type      NotificationType
+  payload   Json
+  readAt    DateTime?
+  createdAt DateTime         @default(now())
+
+  @@index([userId, readAt, createdAt(sort: Desc)])
+}
+
+model Report {
+  id         String       @id @default(cuid())
+  reporterId String
+  reporter   User         @relation(fields: [reporterId], references: [id], onDelete: Cascade)
+  itemId     String
+  item       Item         @relation(fields: [itemId], references: [id], onDelete: Cascade)
+  reason     String
+  status     ReportStatus @default(OPEN)
+  createdAt  DateTime     @default(now())
+
+  @@index([status, createdAt(sort: Desc)])
+}
+
+// A participant's report of a whole conversation. Privacy by default: admins
+// cannot read arbitrary chats — only a conversation that has a report here can
+// be opened by an admin, and only to investigate that report.
+model ConversationReport {
+  id             String       @id @default(cuid())
+  reporterId     String
+  reporter       User         @relation(fields: [reporterId], references: [id], onDelete: Cascade)
+  conversationId String
+  conversation   Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  reason         String
+  status         ReportStatus @default(OPEN)
+  createdAt      DateTime     @default(now())
+
+  @@unique([reporterId, conversationId]) // one report per reporter per convo
+  @@index([status, createdAt(sort: Desc)])
+}
