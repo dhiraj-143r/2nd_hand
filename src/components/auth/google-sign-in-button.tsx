@@ -28,7 +28,10 @@ export function GoogleSignInButton({
     setError(null);
 
     try {
-      // Fetch the client ID from our API (not hardcoded in the bundle).
+      // Fetch the client ID and canonical redirect URI from our API.
+      // The server always returns the same redirect URI based on
+      // NEXT_PUBLIC_APP_URL, so it doesn't matter if the user visits
+      // via farzii.store or www.farzii.store.
       const res = await fetch("/api/auth/google-client-id");
       const body = await res.json();
 
@@ -39,8 +42,7 @@ export function GoogleSignInButton({
       }
 
       const clientId = body.data.clientId;
-      const appUrl = window.location.origin;
-      const redirectUri = `${appUrl}/api/auth/google/callback`;
+      const redirectUri = body.data.redirectUri;
 
       // Build Google's OAuth2 authorization URL.
       const params = new URLSearchParams({
