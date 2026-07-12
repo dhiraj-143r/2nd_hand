@@ -21,6 +21,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { GoogleSignInButton } from "@/components/auth/google-sign-in-button";
 
 interface ApiEnvelope {
   success: boolean;
@@ -374,11 +375,23 @@ function SignupFlow() {
       <CardHeader>
         <CardTitle className="text-xl">Create your account</CardTitle>
         <CardDescription>
-          CampusKart is for students — pick your campus and sign up with your
-          college email
+          Pick your campus and create an account — you can use any email
         </CardDescription>
       </CardHeader>
       <CardContent>
+        {/* Google Sign-In — fastest path */}
+        <GoogleSignInButton />
+
+        {/* Divider */}
+        <div className="relative my-4">
+          <div className="absolute inset-0 flex items-center">
+            <span className="w-full border-t" />
+          </div>
+          <div className="relative flex justify-center text-xs uppercase">
+            <span className="bg-card px-2 text-muted-foreground">or sign up with email</span>
+          </div>
+        </div>
+
         <form onSubmit={handleSubmit} className="flex flex-col gap-4" noValidate>
           <div className="flex flex-col gap-1.5">
             <Label htmlFor="campus">Campus</Label>
@@ -424,21 +437,19 @@ function SignupFlow() {
           </div>
 
           <div className="flex flex-col gap-1.5">
-            <Label htmlFor="email">College email</Label>
+            <Label htmlFor="email">Email</Label>
             <Input
               id="email"
               type="email"
               autoComplete="email"
-              placeholder="you@svyasa-sas.edu.in"
+              placeholder="you@gmail.com"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               aria-invalid={!!fieldErrors.email}
               required
             />
             <p className="text-xs text-muted-foreground">
-              {selectedCampus
-                ? `Use your ${selectedCampus.name} email`
-                : "Use your college email"}
+              Any email works — college email can be verified later for selling
             </p>
             {fieldErrors.email && (
               <p className="text-xs text-destructive">{fieldErrors.email}</p>

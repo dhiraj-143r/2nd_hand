@@ -122,7 +122,8 @@ export function ProfileForm({ initial }: { initial: ProfileValues }) {
         return;
       }
       setSaved(true);
-      startTransition(() => router.refresh());
+      // Show the success message for 3 seconds, then redirect to browse.
+      setTimeout(() => router.push("/browse"), 3000);
     } catch {
       setErrors({ form: "Network error. Please try again." });
     } finally {
@@ -304,7 +305,9 @@ export function ProfileForm({ initial }: { initial: ProfileValues }) {
           {busy ? "Saving…" : "Save changes"}
         </Button>
         {saved && (
-          <span className="text-sm font-medium text-primary">Saved ✓</span>
+          <span className="text-sm font-medium text-green-600 dark:text-green-400">
+            ✓ Profile saved! Redirecting to browse…
+          </span>
         )}
       </div>
     </form>

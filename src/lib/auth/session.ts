@@ -19,6 +19,10 @@ export interface SessionUser {
   emailVerified: boolean;
   /** Campus the user belongs to; null for legacy accounts predating campuses. */
   campusId: string | null;
+  /** Whether the user has verified a college email for selling. */
+  campusVerified: boolean;
+  /** The verified college email (may differ from login email for Google users). */
+  campusEmail: string | null;
 }
 
 const SESSION_USER_SELECT = {
@@ -30,6 +34,8 @@ const SESSION_USER_SELECT = {
   avatarUrl: true,
   emailVerified: true,
   campusId: true,
+  campusVerified: true,
+  campusEmail: true,
 } as const;
 
 /** Returns the authenticated user or null. Safe to call anywhere server-side. */

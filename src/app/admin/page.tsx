@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import {
+  BarChart3,
   Building2,
   ChevronRight,
   HardDrive,
@@ -9,6 +10,7 @@ import {
   MessagesSquare,
   ShieldCheck,
   TrendingUp,
+  Users,
   type LucideIcon,
 } from "lucide-react";
 
@@ -32,12 +34,13 @@ export default async function AdminPage() {
   // invisible, not just protected.
   if (!isAdmin(await getCurrentUser())) notFound();
 
-  const [openReports, openChatReports, campusCount, newFeedback] =
+  const [openReports, openChatReports, campusCount, newFeedback, totalUsers] =
     await Promise.all([
       db.report.count({ where: { status: "OPEN" } }),
       db.conversationReport.count({ where: { status: "OPEN" } }),
       db.campus.count(),
       db.feedback.count({ where: { readAt: null } }),
+      db.user.count(),
     ]);
 
   const tiles: Tile[] = [
@@ -46,6 +49,13 @@ export default async function AdminPage() {
       title: "Stats & activity",
       description: "Live activity feed, signups, sales, top listings and sellers.",
       icon: TrendingUp,
+    },
+    {
+      href: "/admin/users",
+      title: "Users",
+      description: "Total users, Google vs email signups, per-campus breakdown.",
+      icon: Users,
+      badge: `${totalUsers}`,
     },
     {
       href: "/admin/moderation",
@@ -87,6 +97,12 @@ export default async function AdminPage() {
       title: "Storage",
       description: "Total image storage used, object count and provider.",
       icon: HardDrive,
+    },
+    {
+      href: "https://analytics.google.com",
+      title: "Analytics ↗",
+      description: "Google Analytics — visitors, page views, traffic sources.",
+      icon: BarChart3,
     },
   ];
 

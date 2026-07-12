@@ -36,6 +36,7 @@ const patchSchema = z
       .optional(),
     active: z.boolean().optional(),
     visibleCampusIds: z.array(z.string().min(1)).max(50).optional(),
+    requireVerificationToSell: z.boolean().optional(),
   })
   .refine((v) => Object.keys(v).length > 0, {
     message: "Provide at least one field to update",
@@ -62,10 +63,14 @@ export async function PATCH(req: Request, { params }: RouteContext) {
       emailDomains?: string[];
       active?: boolean;
       visibleCampusIds?: string[];
+      requireVerificationToSell?: boolean;
     } = {};
 
     if (parsed.data.name !== undefined) data.name = parsed.data.name;
     if (parsed.data.active !== undefined) data.active = parsed.data.active;
+    if (parsed.data.requireVerificationToSell !== undefined) {
+      data.requireVerificationToSell = parsed.data.requireVerificationToSell;
+    }
     if (parsed.data.emailDomains !== undefined) {
       data.emailDomains = Array.from(new Set(parsed.data.emailDomains));
     }
@@ -101,6 +106,7 @@ export async function PATCH(req: Request, { params }: RouteContext) {
         emailDomains: true,
         active: true,
         visibleCampusIds: true,
+        requireVerificationToSell: true,
       },
     });
 

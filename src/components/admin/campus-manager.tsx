@@ -28,6 +28,7 @@ export interface AdminCampus {
   emailDomains: string[];
   active: boolean;
   visibleCampusIds: string[];
+  requireVerificationToSell: boolean;
   userCount: number;
   itemCount: number;
 }
@@ -176,6 +177,7 @@ function CampusCard({
   const router = useRouter();
   const [active, setActive] = useState(campus.active);
   const [visible, setVisible] = useState<string[]>(campus.visibleCampusIds);
+  const [requireVerify, setRequireVerify] = useState(campus.requireVerificationToSell);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [saved, setSaved] = useState(false);
@@ -187,7 +189,9 @@ function CampusCard({
   const canDelete = campus.userCount === 0 && campus.itemCount === 0;
 
   const dirty =
-    active !== campus.active || !sameSet(visible, campus.visibleCampusIds);
+    active !== campus.active ||
+    !sameSet(visible, campus.visibleCampusIds) ||
+    requireVerify !== campus.requireVerificationToSell;
 
   async function del() {
     setDeleting(true);
@@ -224,7 +228,7 @@ function CampusCard({
       const res = await fetch(`/api/admin/campuses/${campus.id}`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ active, visibleCampusIds: visible }),
+        body: JSON.stringify({ active, visibleCampusIds: visible, requireVerificationToSell: requireVerify }),
       });
       const json = await res.json().catch(() => null);
       if (!res.ok || !json?.success) {
@@ -301,6 +305,25 @@ function CampusCard({
           </div>
         </div>
       )}
+
+      {/* Seller verification toggle */}
+      <div className="flex items-center justify-between gap-3 rounded-lg bg-muted/50 p-3">
+        <div className="min-w-0">
+          <p className="text-sm font-medium">Require college email to sell</p>
+          <p className="mt-0.5 text-xs text-muted-foreground">
+            When on, sellers must verify a college email before posting.
+            Buyers can browse and message freely.
+          </p>
+        </div>
+        <Switch
+          id={`verify-${campus.id}`}
+          checked={requireVerify}
+          onCheckedChange={(v) => {
+            setSaved(false);
+            setRequireVerify(v);
+          }}
+        />
+      </div>
 
       <div className="flex flex-wrap items-center gap-3">
         <Button size="sm" onClick={save} disabled={!dirty || busy}>

@@ -9,7 +9,7 @@
 import { requireUser } from "@/lib/auth/session";
 import { db } from "@/lib/db";
 import { alertUsersOfNewItem } from "@/lib/alerts";
-import { handleRouteError, ok, parseBody, tooManyRequests } from "@/lib/api";
+import { fail, handleRouteError, ok, parseBody, tooManyRequests } from "@/lib/api";
 import { sharedRateLimiter } from "@/lib/rate-limit";
 import { createItemSchema } from "@/lib/validators/item";
 
@@ -22,6 +22,22 @@ export async function POST(req: Request) {
 
     const rl = await createItemLimiter.limit(`create-item:${user.id}`);
     if (!rl.success) return tooManyRequests(rl.retryAfterSeconds);
+
+    // Campus verification gate: if the user's campus requires verification
+    // and the user hasn't verified a college email, block item creation.
+    if (user.campusId && !user.campusVerified) {
+      const campus = await db.campus.findUnique({
+        where: { id: user.campusId },
+        select: { requireVerificationToSell: true },
+      });
+      if (campus?.requireVerificationToSell) {
+        return fail(
+          403,
+          "CAMPUS_NOT_VERIFIED",
+          "Please verify your college email before posting items."
+        );
+      }
+    }
 
     const parsed = await parseBody(req, createItemSchema);
     if (parsed.error) return parsed.error;

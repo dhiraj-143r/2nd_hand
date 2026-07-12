@@ -2,7 +2,6 @@ import { z } from "zod";
 import { db } from "@/lib/db";
 import { badRequest, fail, handleRouteError, ok, parseBody, tooManyRequests } from "@/lib/api";
 import { hashPassword } from "@/lib/auth/password";
-import { validateEmailForCampus } from "@/lib/campus";
 import { createVerificationOtp } from "@/lib/auth/tokens";
 import { sendOtpEmail } from "@/lib/email";
 import { clientIp, signupLimiter } from "@/lib/rate-limit";
@@ -42,24 +41,18 @@ export async function POST(req: Request) {
     if (parsed.error) return parsed.error;
     const { campusId, email, password, name, hostel, phone } = parsed.data;
 
-    const campusCheck = await validateEmailForCampus(campusId, email);
-    if (!campusCheck.ok) {
-      if (campusCheck.reason === "CAMPUS_NOT_FOUND") {
-        return badRequest("That campus is not available. Please pick another.", {
-          campusId: "Select a valid campus",
-        });
-      }
-      // DOMAIN_MISMATCH — name the campus whose email domain is expected.
-      const campus = await db.campus.findUnique({
-        where: { id: campusId },
-        select: { name: true },
+    // Validate the campus exists and is active (no email domain check — any
+    // email can sign up; college email verification is deferred to sell flow).
+    const campus = await db.campus.findFirst({
+      where: { id: campusId, active: true },
+      select: { name: true },
+    });
+    if (!campus) {
+      return badRequest("That campus is not available. Please pick another.", {
+        campusId: "Select a valid campus",
       });
-      const message = campus
-        ? `Use your ${campus.name} college email`
-        : "Use your college email address";
-      return badRequest(message, { email: message });
     }
-    const campusName = campusCheck.campusName;
+    const campusName = campus.name;
 
     const existing = await db.user.findUnique({ where: { email }, select: { id: true } });
     if (existing) {
@@ -94,7 +87,7 @@ export async function POST(req: Request) {
 
     // Deliberately NOT logged in until the email is verified via OTP.
     return ok({
-      message: "Account created. We emailed a 6-digit code to your college email.",
+      message: "Account created. We emailed a 6-digit code — check your inbox.",
     });
   } catch (err) {
     return handleRouteError(err);

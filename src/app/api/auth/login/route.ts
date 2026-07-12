@@ -40,12 +40,28 @@ export async function POST(req: Request) {
       },
     });
 
-    // Always run one bcrypt compare so unknown-email and wrong-password
-    // take the same time.
+    // Google-only users have no password — redirect them to Google Sign-In.
+    // Run the timing-equalization compare first so this branch doesn't leak
+    // whether the email exists via response time.
     const hashToCheck = user?.passwordHash ?? (await getDummyPasswordHash());
-    const passwordOk = await verifyPassword(password, hashToCheck);
+    const passwordOk = user?.passwordHash
+      ? await verifyPassword(password, hashToCheck)
+      : false;
+
+    // Even for Google-only users, equalize timing by always calling compare.
+    if (!user?.passwordHash && user) {
+      await verifyPassword(password, hashToCheck);
+    }
 
     if (!user || !passwordOk) {
+      // If the user exists but has no password (Google-only), give a helpful hint.
+      if (user && !user.passwordHash) {
+        return fail(
+          401,
+          "GOOGLE_ONLY",
+          "This account uses Google Sign-In. Please use the \"Sign in with Google\" button."
+        );
+      }
       console.warn(
         `[auth] failed login (${user ? "bad password" : "unknown email"}) from ${clientIp(req)}`
       );
@@ -58,7 +74,7 @@ export async function POST(req: Request) {
       return fail(
         403,
         "EMAIL_NOT_VERIFIED",
-        "Please verify your college email before logging in."
+        "Please verify your email before logging in."
       );
     }
 

@@ -20,6 +20,7 @@ export default async function AdminCampusesPage() {
       emailDomains: true,
       active: true,
       visibleCampusIds: true,
+      requireVerificationToSell: true,
       _count: { select: { users: true, items: true } },
     },
   });
@@ -31,6 +32,7 @@ export default async function AdminCampusesPage() {
     emailDomains: c.emailDomains,
     active: c.active,
     visibleCampusIds: c.visibleCampusIds,
+    requireVerificationToSell: c.requireVerificationToSell,
     userCount: c._count.users,
     itemCount: c._count.items,
   }));

@@ -67,6 +67,10 @@ model Campus {
   // THIS campus's students may browse. A campus always sees its own items;
   // empty list = fully isolated. Only admins edit this.
   visibleCampusIds String[] @default([])
+  // When true, sellers on this campus must verify a college email before
+  // posting. When false, anyone assigned to this campus can sell directly.
+  // Managed from the admin panel per campus.
+  requireVerificationToSell Boolean @default(true)
   createdAt    DateTime @default(now())
   updatedAt    DateTime @updatedAt
 
@@ -77,7 +81,8 @@ model Campus {
 model User {
   id            String   @id @default(cuid())
   email         String   @unique
-  passwordHash  String
+  // Nullable for Google-only users who never set a password.
+  passwordHash  String?
   name          String
   university    String
   campusId      String?
@@ -92,6 +97,13 @@ model User {
   bio           String?
   role          Role     @default(USER)
   emailVerified Boolean  @default(false)
+  // Google OAuth: the Google account ID for linking. Null for password-only users.
+  googleId      String?  @unique
+  // Delayed seller verification: true when the user has verified a college
+  // email (separate from the primary `email` which may be a personal Gmail).
+  campusVerified Boolean  @default(false)
+  // The verified college email address (can differ from `email`).
+  campusEmail    String?
   createdAt     DateTime @default(now())
   updatedAt     DateTime @updatedAt
 

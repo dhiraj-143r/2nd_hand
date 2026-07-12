@@ -297,6 +297,9 @@ function s3PublicBases(): string[] {
 const LOCAL_OWNED_RE =
   /^\/uploads\/items\/[A-Za-z0-9_-]+\.(?:jpg|jpeg|png|webp)$/;
 
+const GOOGLE_USERCONTENT_RE =
+  /^https:\/\/[a-zA-Z0-9-]+\.googleusercontent\.com\//;
+
 /**
  * True when a URL points at a file this app's storage produced.
  *
@@ -308,6 +311,7 @@ const LOCAL_OWNED_RE =
  */
 export function isOwnedUploadUrl(url: string): boolean {
   if (LOCAL_OWNED_RE.test(url)) return true;
+  if (GOOGLE_USERCONTENT_RE.test(url)) return true;
 
   const bases = s3PublicBases();
   if (bases.length === 0) return false;

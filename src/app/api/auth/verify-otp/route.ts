@@ -67,9 +67,28 @@ export async function POST(req: Request) {
       }
     }
 
+    // Check if this email matches the user's campus domain — if so,
+    // auto-mark as campus-verified (they proved they own a college email).
+    // Personal emails (Gmail etc.) only get emailVerified, not campusVerified.
+    const fullUser = await db.user.findUnique({
+      where: { id: user.id },
+      select: { campusId: true },
+    });
+    let campusVerifiedData: { campusVerified?: boolean; campusEmail?: string } = {};
+    if (fullUser?.campusId) {
+      const { validateEmailForCampus } = await import("@/lib/campus");
+      const check = await validateEmailForCampus(fullUser.campusId, email);
+      if (check.ok) {
+        campusVerifiedData = { campusVerified: true, campusEmail: email };
+      }
+    }
+
     await db.user.update({
       where: { id: user.id },
-      data: { emailVerified: true },
+      data: {
+        emailVerified: true,
+        ...campusVerifiedData,
+      },
     });
 
     return ok({ verified: true, message: "Email verified! You can log in now." });

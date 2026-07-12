@@ -8,6 +8,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Input } from "@/components/ui/input";
 import { PasswordInput } from "@/components/ui/password-input";
 import { Label } from "@/components/ui/label";
+import { GoogleSignInButton } from "@/components/auth/google-sign-in-button";
 
 interface ApiEnvelope {
   success: boolean;
@@ -61,6 +62,8 @@ function LoginForm() {
       if (body.error?.code === "EMAIL_NOT_VERIFIED") {
         setNeedsVerification(true);
         setFormError(body.error.message);
+      } else if (body.error?.code === "GOOGLE_ONLY") {
+        setFormError(body.error.message);
       } else if (body.error?.fields) {
         setFieldErrors(body.error.fields);
       } else {
@@ -92,7 +95,7 @@ function LoginForm() {
     <Card>
       <CardHeader>
         <CardTitle className="text-xl">Welcome back</CardTitle>
-        <CardDescription>Log in to CampusKart with your college email</CardDescription>
+        <CardDescription>Sign in to buy and sell campus essentials</CardDescription>
       </CardHeader>
       <CardContent>
         {justVerified && (
@@ -100,14 +103,28 @@ function LoginForm() {
             Email verified! You can log in now.
           </div>
         )}
+
+        {/* Google Sign-In */}
+        <GoogleSignInButton nextPath={nextPath} />
+
+        {/* Divider */}
+        <div className="relative my-4">
+          <div className="absolute inset-0 flex items-center">
+            <span className="w-full border-t" />
+          </div>
+          <div className="relative flex justify-center text-xs uppercase">
+            <span className="bg-card px-2 text-muted-foreground">or</span>
+          </div>
+        </div>
+
         <form onSubmit={handleSubmit} className="flex flex-col gap-4" noValidate>
           <div className="flex flex-col gap-1.5">
-            <Label htmlFor="email">College email</Label>
+            <Label htmlFor="email">Email</Label>
             <Input
               id="email"
               type="email"
               autoComplete="email"
-              placeholder="you@svyasa-sas.edu.in"
+              placeholder="you@gmail.com"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               aria-invalid={!!fieldErrors.email}
@@ -137,7 +154,7 @@ function LoginForm() {
 
           {needsVerification && (
             <div className="flex flex-col gap-2 rounded-lg border border-border bg-muted/50 px-3 py-2 text-sm">
-              <span>We&apos;ll send a fresh 6-digit code to your college email.</span>
+              <span>We&apos;ll send a fresh 6-digit code to your email.</span>
               <Button
                 type="button"
                 variant="outline"
