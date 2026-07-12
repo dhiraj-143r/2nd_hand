@@ -22,11 +22,29 @@ function safeNextPath(next: string | null): string {
   return "/";
 }
 
+/** Map redirect error codes to user-friendly messages. */
+function googleErrorMessage(code: string | null): string | null {
+  if (!code) return null;
+  const messages: Record<string, string> = {
+    google_cancelled: "Google Sign-In was cancelled. Please try again.",
+    missing_code: "Google Sign-In failed. Please try again.",
+    config_error: "Google Sign-In is not configured. Please contact support.",
+    token_exchange: "Google Sign-In failed. Please try again.",
+    no_id_token: "Google Sign-In failed. Please try again.",
+    invalid_token: "Google Sign-In failed. Please try again.",
+    verify_failed: "Google Sign-In failed. Please try again.",
+    email_not_verified: "Your Google email is not verified.",
+    server_error: "Something went wrong. Please try again.",
+  };
+  return messages[code] || "Google Sign-In failed. Please try again.";
+}
+
 function LoginForm() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const justVerified = searchParams.get("verified") === "1";
   const nextPath = safeNextPath(searchParams.get("next"));
+  const googleError = googleErrorMessage(searchParams.get("error"));
 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -101,6 +119,13 @@ function LoginForm() {
         {justVerified && (
           <div className="mb-4 rounded-lg border border-green-600/30 bg-green-600/10 px-3 py-2 text-sm text-green-700 dark:text-green-400">
             Email verified! You can log in now.
+          </div>
+        )}
+
+        {/* Google OAuth redirect errors */}
+        {googleError && (
+          <div className="mb-2 rounded-lg border border-destructive/30 bg-destructive/10 px-3 py-2 text-sm text-destructive">
+            {googleError}
           </div>
         )}
 

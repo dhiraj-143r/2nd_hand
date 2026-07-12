@@ -1,0 +1,31 @@
+{
+  "ImageRepository": {
+      "ImageIdentifier": "272388158171.dkr.ecr.ap-south-1.amazonaws.com/campuskart:latest",
+      "ImageConfiguration": {
+          "RuntimeEnvironmentVariables": {
+              "ADMIN_EMAILS": "2102508740@svyasa-sas.edu.in",
+              "AWS_REGION": "ap-south-1",
+              "DATABASE_URL": "postgresql://campuskart:abd97fd63526ca1993852ea48a845fac8a3838af304a9660@campuskart-db.cxm4yasiohac.ap-south-1.rds.amazonaws.com:5432/campuskart?sslmode=require",
+              "EMAIL_PROVIDER": "console",
+              "JWT_ACCESS_SECRET": "3c480b8a8d7f7e6e08d5c0bebe68764f679bb18877d03bf0a3d582f945544aae",
+              "JWT_REFRESH_SECRET": "aa307e72a9228487507fd21613df1bdaf365e87f9651a30e5393fc2dc067d2ab",
+              "NEXT_PUBLIC_APP_NAME": "CampusKart",
+              "NEXT_PUBLIC_APP_URL": "https://www.farzii.store",
+              "NODE_ENV": "production",
+              "S3_BUCKET": "campuskart-uploads-9d4a",
+              "S3_PREFIX": "items",
+              "SES_FROM_EMAIL": "verify@farzii.store",
+              "STORAGE_PROVIDER": "s3",
+              "WHATSAPP_PROVIDER": "console",
+              "GOOGLE_CLIENT_ID": "934055400192-pnf0fb1q8lr4bprens9j8oh2b9ah4rok.apps.googleusercontent.com",
+              "GOOGLE_CLIENT_SECRET": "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"
+          },
+          "Port": "3000"
+      },
+      "ImageRepositoryType": "ECR"
+  },
+  "AutoDeploymentsEnabled": false,
+  "AuthenticationConfiguration": {
+      "AccessRoleArn": "arn:aws:iam::272388158171:role/CampusKartAppRunnerECRAccess"
+  }
+}
