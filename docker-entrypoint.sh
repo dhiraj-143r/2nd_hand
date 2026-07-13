@@ -2,7 +2,7 @@
 set -e
 
 echo "[entrypoint] Running database migrations..."
-npx prisma migrate deploy 2>&1 || {
+prisma migrate deploy 2>&1 || {
   echo "[entrypoint] WARNING: Migration failed — server starting anyway"
 }
 

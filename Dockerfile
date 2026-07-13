@@ -20,6 +20,8 @@ RUN npm run build
 FROM node:22-alpine AS runner
 WORKDIR /app
 ENV NODE_ENV=production
+# Install Prisma CLI globally for runtime migrations
+RUN npm install -g prisma
 # Run as non-root.
 RUN addgroup -g 1001 -S nodejs && adduser -S nextjs -u 1001
 
