@@ -2,7 +2,6 @@
 
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
-
 /**
  * Google Sign-In button using the standard OAuth2 redirect flow.
  *
