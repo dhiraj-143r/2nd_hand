@@ -6,6 +6,9 @@ import { SellForm } from "@/components/sell/sell-form";
 import { CampusVerification } from "@/components/sell/campus-verification";
 import { db } from "@/lib/db";
 
+// Always read fresh data — admin can toggle requireVerificationToSell at any time.
+export const dynamic = "force-dynamic";
+
 export const metadata: Metadata = {
   title: "Sell an item · CampusKart",
   description: "List something for sale to students on your campus.",
