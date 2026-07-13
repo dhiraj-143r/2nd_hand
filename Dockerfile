@@ -27,15 +27,18 @@ RUN addgroup -g 1001 -S nodejs && adduser -S nextjs -u 1001
 COPY --from=builder /app/public ./public
 COPY --from=builder --chown=nextjs:nodejs /app/.next/standalone ./
 COPY --from=builder --chown=nextjs:nodejs /app/.next/static ./.next/static
-# Prisma engine + schema for runtime migrations if needed.
+# Prisma engine + schema + migrations for runtime migration.
 COPY --from=builder /app/node_modules/.prisma ./node_modules/.prisma
+COPY --from=builder /app/node_modules/prisma ./node_modules/prisma
+COPY --from=builder /app/node_modules/@prisma ./node_modules/@prisma
 COPY --from=builder /app/prisma ./prisma
+
+# Entrypoint script that runs migrations then starts the server.
+COPY --chown=nextjs:nodejs docker-entrypoint.sh ./docker-entrypoint.sh
+RUN chmod +x docker-entrypoint.sh
 
 USER nextjs
 EXPOSE 3000
 ENV PORT=3000
-# Force bind to 0.0.0.0 inline: the platform (App Runner/ECS) injects its own
-# HOSTNAME (the container's hostname), which Next.js standalone would otherwise
-# bind to — leaving the health check on localhost unable to reach the server.
-# The inline assignment overrides any inherited HOSTNAME for this process.
-CMD ["sh", "-c", "HOSTNAME=0.0.0.0 node server.js"]
+# The entrypoint runs prisma migrate deploy, then starts the server.
+CMD ["./docker-entrypoint.sh"]

@@ -64,29 +64,35 @@ export async function GET(req: Request) {
 
   try {
     // ---- Step 1: Exchange auth code for tokens ----
-    const tokenRes = await fetch("https://oauth2.googleapis.com/token", {
-      method: "POST",
-      headers: { "Content-Type": "application/x-www-form-urlencoded" },
-      body: new URLSearchParams({
-        code,
-        client_id: clientId,
-        client_secret: clientSecret,
-        redirect_uri: redirectUri,
-        grant_type: "authorization_code",
-      }),
-    });
+    let tokenData;
+    try {
+      const tokenRes = await fetch("https://oauth2.googleapis.com/token", {
+        method: "POST",
+        headers: { "Content-Type": "application/x-www-form-urlencoded" },
+        body: new URLSearchParams({
+          code,
+          client_id: clientId,
+          client_secret: clientSecret,
+          redirect_uri: redirectUri,
+          grant_type: "authorization_code",
+        }),
+      });
 
-    if (!tokenRes.ok) {
-      const body = await tokenRes.text();
-      console.error("[auth/google/callback] Token exchange failed:", body);
+      if (!tokenRes.ok) {
+        const body = await tokenRes.text();
+        console.error("[auth/google/callback] Token exchange failed:", tokenRes.status, body);
+        return NextResponse.redirect(`${appUrl}/login?error=token_exchange`);
+      }
+
+      tokenData = await tokenRes.json();
+    } catch (fetchErr) {
+      console.error("[auth/google/callback] Token fetch error:", fetchErr);
       return NextResponse.redirect(`${appUrl}/login?error=token_exchange`);
     }
 
-    const tokenData = await tokenRes.json();
     const idToken = tokenData.id_token as string;
-
     if (!idToken) {
-      console.error("[auth/google/callback] No id_token in response");
+      console.error("[auth/google/callback] No id_token in response:", JSON.stringify(tokenData).slice(0, 200));
       return NextResponse.redirect(`${appUrl}/login?error=no_id_token`);
     }
 
@@ -103,6 +109,7 @@ export async function GET(req: Request) {
         typeof payload.email !== "string" ||
         typeof payload.name !== "string"
       ) {
+        console.error("[auth/google/callback] Missing claims in payload:", JSON.stringify(payload).slice(0, 300));
         return NextResponse.redirect(`${appUrl}/login?error=invalid_token`);
       }
 
@@ -114,83 +121,97 @@ export async function GET(req: Request) {
         picture:
           typeof payload.picture === "string" ? payload.picture : undefined,
       };
-    } catch (err) {
-      console.warn("[auth/google/callback] Token verification failed:", err);
+    } catch (verifyErr) {
+      console.error("[auth/google/callback] Token verification failed:", verifyErr);
       return NextResponse.redirect(`${appUrl}/login?error=verify_failed`);
     }
 
     if (!claims.email_verified) {
+      console.warn("[auth/google/callback] Email not verified:", claims.email);
       return NextResponse.redirect(`${appUrl}/login?error=email_not_verified`);
     }
 
     // ---- Step 3: Find or create user ----
-    let user = await db.user.findUnique({
-      where: { googleId: claims.sub },
-      select: {
-        id: true, email: true, name: true, role: true,
-        hostel: true, avatarUrl: true, emailVerified: true,
-        campusId: true,
-      },
-    });
-
-    if (!user) {
-      const existing = await db.user.findUnique({
-        where: { email: claims.email },
+    let user;
+    try {
+      user = await db.user.findUnique({
+        where: { googleId: claims.sub },
         select: {
           id: true, email: true, name: true, role: true,
           hostel: true, avatarUrl: true, emailVerified: true,
-          campusId: true, googleId: true,
+          campusId: true,
         },
       });
 
-      if (existing) {
-        if (!existing.googleId) {
-          await db.user.update({
-            where: { id: existing.id },
-            data: {
-              googleId: claims.sub,
-              emailVerified: true,
-              avatarUrl: existing.avatarUrl || claims.picture || null,
-            },
-          });
-        }
-        user = existing;
-      } else {
-        user = await db.user.create({
-          data: {
-            email: claims.email,
-            name: claims.name,
-            googleId: claims.sub,
-            emailVerified: true,
-            avatarUrl: claims.picture || null,
-            university: "",
-          },
+      if (!user) {
+        const existing = await db.user.findUnique({
+          where: { email: claims.email },
           select: {
             id: true, email: true, name: true, role: true,
             hostel: true, avatarUrl: true, emailVerified: true,
-            campusId: true,
+            campusId: true, googleId: true,
           },
         });
+
+        if (existing) {
+          if (!existing.googleId) {
+            await db.user.update({
+              where: { id: existing.id },
+              data: {
+                googleId: claims.sub,
+                emailVerified: true,
+                avatarUrl: existing.avatarUrl || claims.picture || null,
+              },
+            });
+          }
+          user = existing;
+        } else {
+          user = await db.user.create({
+            data: {
+              email: claims.email,
+              name: claims.name,
+              googleId: claims.sub,
+              emailVerified: true,
+              avatarUrl: claims.picture || null,
+              university: "",
+            },
+            select: {
+              id: true, email: true, name: true, role: true,
+              hostel: true, avatarUrl: true, emailVerified: true,
+              campusId: true,
+            },
+          });
+        }
       }
+    } catch (dbErr) {
+      console.error("[auth/google/callback] Database error:", dbErr);
+      return NextResponse.redirect(`${appUrl}/login?error=db_error`);
     }
 
     // ---- Step 4: Issue JWT tokens and redirect ----
-    const [accessToken, refreshToken] = await Promise.all([
-      signAccessToken({ sub: user.id, role: user.role }),
-      signRefreshToken(user.id),
-    ]);
-    await persistRefreshToken(user.id, refreshToken);
+    try {
+      const [accessToken, refreshToken] = await Promise.all([
+        signAccessToken({ sub: user.id, role: user.role }),
+        signRefreshToken(user.id),
+      ]);
+      await persistRefreshToken(user.id, refreshToken);
 
-    // Redirect to the app (or campus picker if no campus).
-    const destination = !user.campusId
-      ? `${appUrl}/select-campus?next=${encodeURIComponent(nextPath)}`
-      : `${appUrl}${nextPath}`;
+      // Redirect to the app (or campus picker if no campus).
+      const destination = !user.campusId
+        ? `${appUrl}/select-campus?next=${encodeURIComponent(nextPath)}`
+        : `${appUrl}${nextPath}`;
 
-    const res = NextResponse.redirect(destination);
-    setAuthCookies(res, { accessToken, refreshToken });
-    return res;
+      const res = NextResponse.redirect(destination);
+      setAuthCookies(res, { accessToken, refreshToken });
+      console.log("[auth/google/callback] Success: user", user.id, "→", destination);
+      return res;
+    } catch (jwtErr) {
+      console.error("[auth/google/callback] JWT/cookie error:", jwtErr);
+      return NextResponse.redirect(`${appUrl}/login?error=jwt_error`);
+    }
   } catch (err) {
     console.error("[auth/google/callback] Unexpected error:", err);
     return NextResponse.redirect(`${appUrl}/login?error=server_error`);
   }
 }
+

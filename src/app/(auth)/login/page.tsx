@@ -34,6 +34,8 @@ function googleErrorMessage(code: string | null): string | null {
     invalid_token: "Google Sign-In failed. Please try again.",
     verify_failed: "Google Sign-In failed. Please try again.",
     email_not_verified: "Your Google email is not verified.",
+    db_error: "Something went wrong. Please try again.",
+    jwt_error: "Something went wrong. Please try again.",
     server_error: "Something went wrong. Please try again.",
   };
   return messages[code] || "Google Sign-In failed. Please try again.";
