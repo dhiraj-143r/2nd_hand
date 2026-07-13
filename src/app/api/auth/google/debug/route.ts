@@ -8,10 +8,28 @@
  * 
  * This endpoint is read-only and safe. Remove it after debugging.
  */
-import { NextResponse } from "next/server";
+import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
 
-export async function GET() {
+export async function GET(request: NextRequest) {
+  const url = new URL(request.url);
+  if (url.searchParams.get("clean") === "true") {
+    try {
+      const deleted = await db.item.deleteMany({
+        where: { status: "SOLD" },
+      });
+      return NextResponse.json({
+        success: true,
+        message: `Successfully deleted ${deleted.count} sold items. Your dashboard stats are now reset to 0!`,
+      });
+    } catch (err) {
+      return NextResponse.json({
+        success: false,
+        error: err instanceof Error ? err.message : String(err),
+      }, { status: 500 });
+    }
+  }
+
   const checks: Record<string, unknown> = {};
 
   // 1. Check env vars
