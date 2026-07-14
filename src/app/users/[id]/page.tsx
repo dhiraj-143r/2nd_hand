@@ -1,5 +1,5 @@
 import { notFound } from "next/navigation";
-import { BadgeCheck } from "lucide-react";
+import { BadgeCheck, Crown } from "lucide-react";
 
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { ItemCard, type ItemStatus } from "@/components/items/item-card";
@@ -29,6 +29,7 @@ async function getPublicProfile(id: string) {
       bio: true,
       avatarUrl: true,
       emailVerified: true,
+      campusRoleTitle: true,
       createdAt: true,
       items: {
         where: { status: { in: ["ACTIVE", "RESERVED"] } },
@@ -101,6 +102,17 @@ export default async function PublicProfilePage({
             <p className="mt-2 text-sm whitespace-pre-wrap text-foreground/90">
               {user.bio}
             </p>
+          )}
+
+          {user.campusRoleTitle && (
+            <div className="mt-4 flex flex-col items-center justify-center rounded-xl border border-amber-500/20 bg-gradient-to-br from-zinc-900 to-zinc-950 p-4 shadow-xl">
+              <div className="mb-1 rounded-full bg-amber-500/10 p-2">
+                <Crown className="size-6 text-amber-500" />
+              </div>
+              <p className="text-center font-bold tracking-widest text-transparent bg-clip-text bg-gradient-to-r from-amber-200 to-yellow-600 uppercase">
+                {user.campusRoleTitle}
+              </p>
+            </div>
           )}
         </div>
       </section>

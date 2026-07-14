@@ -31,6 +31,7 @@ export interface AdminCampus {
   requireVerificationToSell: boolean;
   userCount: number;
   itemCount: number;
+  representatives?: { email: string; name: string; title: string }[];
 }
 
 function sameSet(a: string[], b: string[]): boolean {
@@ -325,6 +326,8 @@ function CampusCard({
         />
       </div>
 
+      <CampusRoleManager campus={campus} />
+
       <div className="flex flex-wrap items-center gap-3">
         <Button size="sm" onClick={save} disabled={!dirty || busy}>
           {busy ? "Saving…" : "Save"}
@@ -378,6 +381,103 @@ function CampusCard({
           (deactivate it instead).
         </p>
       )}
+    </div>
+  );
+}
+
+function CampusRoleManager({ campus }: { campus: AdminCampus }) {
+  const router = useRouter();
+  const [email, setEmail] = useState("");
+  const [title, setTitle] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [, startTransition] = useTransition();
+
+  async function assignRole(e: React.FormEvent) {
+    e.preventDefault();
+    setBusy(true);
+    setError(null);
+    try {
+      const res = await fetch("/api/admin/campus-roles", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email, title }),
+      });
+      const json = await res.json().catch(() => null);
+      if (!res.ok || !json?.success) {
+        setError(json?.error?.message ?? "Could not assign role.");
+        return;
+      }
+      setEmail("");
+      setTitle("");
+      startTransition(() => router.refresh());
+    } catch {
+      setError("Network error.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function removeRole(userEmail: string) {
+    if (!confirm(`Remove role from ${userEmail}?`)) return;
+    setBusy(true);
+    setError(null);
+    try {
+      const res = await fetch("/api/admin/campus-roles", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email: userEmail, title: null }),
+      });
+      if (res.ok) {
+        startTransition(() => router.refresh());
+      } else {
+        setError("Could not remove role.");
+      }
+    } catch {
+      setError("Network error.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <div className="rounded-lg bg-amber-500/10 p-3 border border-amber-500/20">
+      <p className="text-sm font-semibold text-amber-700 dark:text-amber-500 mb-2 flex items-center gap-2">
+        <span className="text-base">👑</span> Premium Campus Representatives
+      </p>
+      
+      {campus.representatives && campus.representatives.length > 0 && (
+        <ul className="space-y-2 mb-4">
+          {campus.representatives.map((rep) => (
+            <li key={rep.email} className="flex items-center justify-between bg-background p-2 rounded-md text-sm border shadow-sm">
+              <div>
+                <p className="font-medium">{rep.name} <span className="text-muted-foreground font-normal">({rep.email})</span></p>
+                <p className="text-xs text-amber-600 font-semibold">{rep.title}</p>
+              </div>
+              <Button variant="ghost" size="sm" className="h-8 text-destructive" onClick={() => removeRole(rep.email)} disabled={busy}>
+                Remove
+              </Button>
+            </li>
+          ))}
+        </ul>
+      )}
+
+      <form onSubmit={assignRole} className="flex gap-2 items-end">
+        <div className="grid grid-cols-2 gap-2 flex-1">
+          <div className="space-y-1">
+            <Label className="text-xs" htmlFor={`email-${campus.id}`}>User Email</Label>
+            <Input id={`email-${campus.id}`} required type="email" placeholder="student@college.edu" value={email} onChange={e => setEmail(e.target.value)} className="h-8 text-sm" />
+          </div>
+          <div className="space-y-1">
+            <Label className="text-xs" htmlFor={`title-${campus.id}`}>Title (e.g. Campus Head)</Label>
+            <Input id={`title-${campus.id}`} required placeholder="Campus Lead" value={title} onChange={e => setTitle(e.target.value)} className="h-8 text-sm" />
+          </div>
+        </div>
+        <Button type="submit" size="sm" className="h-8 shrink-0 bg-amber-600 hover:bg-amber-700 text-white" disabled={busy}>
+          {busy ? "Saving..." : "Assign"}
+        </Button>
+      </form>
+      {error && <p className="text-xs text-destructive mt-2">{error}</p>}
     </div>
   );
 }

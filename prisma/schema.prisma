@@ -104,6 +104,8 @@ model User {
   campusVerified Boolean  @default(false)
   // The verified college email address (can differ from `email`).
   campusEmail    String?
+  // Optional premium title for campus representatives (e.g. "Campus Head")
+  campusRoleTitle String?
   createdAt     DateTime @default(now())
   updatedAt     DateTime @updatedAt
 
@@ -310,4 +312,11 @@ model ConversationReport {
 
   @@unique([reporterId, conversationId]) // one report per reporter per convo
   @@index([status, createdAt(sort: Desc)])
+}
+
+model SiteConfig {
+  id             String   @id @default("global")
+  splashVideoUrl String?
+  heroVideoUrl   String?
+  updatedAt      DateTime @updatedAt
 }

@@ -21,6 +21,14 @@ export default async function AdminCampusesPage() {
       active: true,
       visibleCampusIds: true,
       requireVerificationToSell: true,
+      users: {
+        where: { campusRoleTitle: { not: null } },
+        select: {
+          email: true,
+          name: true,
+          campusRoleTitle: true,
+        },
+      },
       _count: { select: { users: true, items: true } },
     },
   });
@@ -35,6 +43,11 @@ export default async function AdminCampusesPage() {
     requireVerificationToSell: c.requireVerificationToSell,
     userCount: c._count.users,
     itemCount: c._count.items,
+    representatives: c.users.map((u) => ({
+      email: u.email,
+      name: u.name,
+      title: u.campusRoleTitle!,
+    })),
   }));
 
   return (

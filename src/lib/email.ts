@@ -85,7 +85,7 @@ export async function sendOtpEmail(to: string, code: string): Promise<void> {
     to,
     subject: "Your CampusKart verification code",
     text: [
-      "Welcome to CampusKart — the S-VYASA student marketplace!",
+      "Welcome to CampusKart — the exclusive student marketplace!",
       "",
       `CampusKart OTP for ${to}: ${code}`,
       "",

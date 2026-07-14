@@ -6,6 +6,7 @@ import {
   MessageCircle,
   PencilLine,
   Tag,
+  Crown,
 } from "lucide-react";
 
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
@@ -79,9 +80,13 @@ function SellerCard({ item }: { item: ItemDetail }) {
   return (
     <Link
       href={`/users/${seller.id}`}
-      className="flex items-center gap-3 rounded-xl border border-border/70 bg-card p-3.5 shadow-xs transition-colors outline-none hover:border-primary/40 hover:bg-accent/40 focus-visible:ring-3 focus-visible:ring-ring/50"
+      className={`flex items-center gap-3 rounded-xl border p-3.5 shadow-xs transition-colors outline-none focus-visible:ring-3 focus-visible:ring-ring/50 ${
+        seller.campusRoleTitle 
+          ? "border-amber-500/30 bg-gradient-to-br from-zinc-900 to-zinc-950 hover:from-zinc-900 hover:to-black" 
+          : "border-border/70 bg-card hover:border-primary/40 hover:bg-accent/40"
+      }`}
     >
-      <Avatar size="lg">
+      <Avatar size="lg" className={seller.campusRoleTitle ? "ring-2 ring-amber-500/50" : ""}>
         {seller.avatarUrl ? (
           <AvatarImage src={seller.avatarUrl} alt="" />
         ) : null}
@@ -90,21 +95,29 @@ function SellerCard({ item }: { item: ItemDetail }) {
         </AvatarFallback>
       </Avatar>
       <div className="min-w-0 flex-1">
-        <p className="flex items-center gap-1 text-sm font-semibold">
+        <p className={`flex items-center gap-1 text-sm font-semibold ${seller.campusRoleTitle ? "text-amber-50" : ""}`}>
           <span className="truncate">{seller.name}</span>
-          {seller.emailVerified && (
+          {seller.campusRoleTitle ? (
+             <Crown className="size-4 shrink-0 text-amber-500" />
+          ) : seller.emailVerified ? (
             <BadgeCheck
-              aria-label="Verified S-VYASA student"
+              aria-label={`Verified ${seller.campus?.name || seller.university} student`}
               className="size-4 shrink-0 text-primary"
             />
-          )}
+          ) : null}
         </p>
-        {seller.emailVerified && (
-          <p className="text-xs font-medium text-primary">
-            100% verified S-VYASA student
+        
+        {seller.campusRoleTitle ? (
+          <p className="text-xs font-bold tracking-widest text-transparent bg-clip-text bg-gradient-to-r from-amber-200 to-yellow-600 uppercase mt-0.5">
+            {seller.campusRoleTitle}
           </p>
-        )}
-        <p className="truncate text-xs text-muted-foreground">
+        ) : seller.emailVerified ? (
+          <p className="text-xs font-medium text-primary">
+            100% verified {seller.campus?.name || seller.university} student
+          </p>
+        ) : null}
+        
+        <p className={`truncate text-xs mt-0.5 ${seller.campusRoleTitle ? "text-amber-200/60" : "text-muted-foreground"}`}>
           {seller.hostel ? `${seller.hostel} · ` : ""}
           Member since {memberSince(seller.createdAt)}
         </p>
@@ -259,7 +272,7 @@ export default async function ItemPage({ params }: ItemPageProps) {
             </div>
             <p className="flex items-center justify-center gap-1.5 text-xs text-muted-foreground">
               <BadgeCheck aria-hidden className="size-3.5 text-primary" />
-              Every seller here is a verified S-VYASA student
+              Every seller here is a verified {item.seller.campus?.name || item.seller.university} student
             </p>
             {sold && related.length > 0 && (
               <p className="text-center text-sm text-muted-foreground">
