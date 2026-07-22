@@ -17,10 +17,10 @@ function Logo() {
         aria-hidden
         className="flex size-7 items-center justify-center rounded-lg bg-primary text-sm font-extrabold text-primary-foreground"
       >
-        C
+        F
       </span>
       <span>
-        Campus<span className="text-primary">Kart</span>
+        FARZ<span className="text-primary">ii</span>
       </span>
     </Link>
   );
