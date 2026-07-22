@@ -5,11 +5,9 @@
  *   1. Exchange the authorization code for an ID token.
  *   2. Verify the ID token (signature + audience + issuer).
  *   3. Find or create the user.
- *   4. Set auth cookies and redirect to the app.
- *
- * This is the standard, production-grade OAuth2 flow used by Gmail,
- * YouTube, and every major app. It's 100% reliable — no popup
- * blockers, no cooldown, no browser quirks.
+ *   4. For web: Set auth cookies and redirect.
+ *   5. For native app: Store tokens in pending-logins store so the
+ *      WebView can pick them up via polling (no custom URL schemes needed).
  */
 import { NextResponse } from "next/server";
 import { createRemoteJWKSet, jwtVerify } from "jose";
@@ -17,6 +15,7 @@ import { db } from "@/lib/db";
 import { signAccessToken, signRefreshToken } from "@/lib/auth/jwt";
 import { persistRefreshToken } from "@/lib/auth/tokens";
 import { setAuthCookies } from "@/lib/auth/cookies";
+import { storePendingLogin } from "@/lib/auth/pending-logins";
 
 // Google's public key set — jose caches this automatically.
 const GOOGLE_JWKS = createRemoteJWKSet(
@@ -34,11 +33,35 @@ interface GoogleClaims {
 export async function GET(req: Request) {
   const url = new URL(req.url);
   const code = url.searchParams.get("code");
-  const state = url.searchParams.get("state"); // contains nextPath
+  const state = url.searchParams.get("state"); // contains nextPath + sessionId
   const error = url.searchParams.get("error");
 
   const appUrl = process.env.NEXT_PUBLIC_APP_URL || "https://www.farzii.store";
-  const nextPath = state || "/";
+  
+  let nextPath = "/";
+  let isApp = false;
+  let sessionId: string | null = null;
+  
+  // Parse state: format is "app:SESSION_ID:NEXT_PATH" for native app
+  // or just "NEXT_PATH" for web
+  if (state) {
+    if (state.startsWith("app:")) {
+      isApp = true;
+      const afterApp = state.slice(4); // remove "app:"
+      const colonIdx = afterApp.indexOf(":");
+      if (colonIdx !== -1) {
+        sessionId = afterApp.slice(0, colonIdx);
+        nextPath = afterApp.slice(colonIdx + 1) || "/";
+      } else {
+        // Legacy format: "app:/path" (no sessionId)
+        nextPath = afterApp || "/";
+      }
+    } else {
+      nextPath = state;
+    }
+  }
+
+  console.log("[auth/google/callback] isApp:", isApp, "sessionId:", sessionId?.slice(0, 8), "nextPath:", nextPath);
 
   // If Google returned an error (user cancelled, etc.)
   if (error) {
@@ -188,19 +211,88 @@ export async function GET(req: Request) {
       return NextResponse.redirect(`${appUrl}/login?error=db_error`);
     }
 
-    // ---- Step 4: Issue JWT tokens and redirect ----
+    // ---- Step 4: Issue JWT tokens ----
     try {
       const [accessToken, refreshToken] = await Promise.all([
-        signAccessToken({ sub: user.id, role: user.role }),
-        signRefreshToken(user.id),
+        signAccessToken({ sub: user.id, role: user.role, campusId: user.campusId }),
+        signRefreshToken(user.id, user.campusId),
       ]);
       await persistRefreshToken(user.id, refreshToken);
 
       // Redirect to the app (or campus picker if no campus).
-      const destination = !user.campusId
-        ? `${appUrl}/select-campus?next=${encodeURIComponent(nextPath)}`
-        : `${appUrl}${nextPath}`;
+      const targetPath = !user.campusId
+        ? `/select-campus?next=${encodeURIComponent(nextPath)}`
+        : nextPath;
 
+      // ── NATIVE APP: Store tokens for WebView polling ──
+      // The WebView is polling /api/auth/poll-session in the background.
+      // We store the tokens here; the WebView picks them up and claims
+      // them via /api/auth/claim-session (which sets cookies in the WebView).
+      // This avoids ALL custom URL scheme / bridge page issues.
+      if (isApp && sessionId) {
+        storePendingLogin(sessionId, { accessToken, refreshToken });
+        console.log("[auth/google/callback] Native app: stored tokens for session", sessionId.slice(0, 8), "user", user.id);
+        
+        // Show a success page in the Chrome Custom Tab.
+        // The user can close it manually, or the WebView will auto-close it.
+        const html = `<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Login Successful!</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+      background: #09090b; color: #fff;
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      display: flex; align-items: center; justify-content: center;
+      min-height: 100vh; text-align: center;
+    }
+    .container { padding: 2rem; }
+    .checkmark {
+      width: 64px; height: 64px; margin: 0 auto 1.5rem;
+      background: rgba(34, 197, 94, 0.15);
+      border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+    }
+    .checkmark svg { width: 32px; height: 32px; color: #22c55e; }
+    h1 { font-size: 1.5rem; font-weight: 600; margin: 0 0 0.75rem; }
+    p { font-size: 0.875rem; color: #a1a1aa; margin: 0 0 0.5rem; line-height: 1.5; }
+    .hint { font-size: 0.75rem; color: #71717a; margin-top: 1.5rem; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="checkmark">
+      <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"/>
+      </svg>
+    </div>
+    <h1>Login Successful! ✅</h1>
+    <p>You can now return to the FARZii app.</p>
+    <p>The app will log you in automatically.</p>
+    <p class="hint">Tap the ← back button or switch to FARZii</p>
+  </div>
+</body>
+</html>`;
+        return new NextResponse(html, {
+          status: 200,
+          headers: { "Content-Type": "text/html; charset=utf-8" },
+        });
+      }
+
+      // ── LEGACY APP FLOW (no sessionId — fallback to bridge page) ──
+      if (isApp) {
+        const bridgeUrl = `${appUrl}/auth/app-bridge?accessToken=${encodeURIComponent(accessToken)}&refreshToken=${encodeURIComponent(refreshToken)}&next=${encodeURIComponent(targetPath)}`;
+        const res = NextResponse.redirect(bridgeUrl);
+        setAuthCookies(res, { accessToken, refreshToken });
+        console.log("[auth/google/callback] Native app (legacy): user", user.id, "→ bridge page");
+        return res;
+      }
+
+      // ── WEB FLOW ──
+      const destination = `${appUrl}${targetPath}`;
       const res = NextResponse.redirect(destination);
       setAuthCookies(res, { accessToken, refreshToken });
       console.log("[auth/google/callback] Success: user", user.id, "→", destination);
@@ -214,4 +306,5 @@ export async function GET(req: Request) {
     return NextResponse.redirect(`${appUrl}/login?error=server_error`);
   }
 }
+
 

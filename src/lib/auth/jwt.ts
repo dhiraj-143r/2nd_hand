@@ -8,8 +8,8 @@
  */
 import { SignJWT, jwtVerify } from "jose";
 
-const ISSUER = "campuskart";
-const AUDIENCE = "campuskart";
+const ISSUER = "farzii";
+const AUDIENCE = "farzii";
 
 export const ACCESS_TOKEN_TTL_SECONDS = 15 * 60; // 15 min (silently auto-refreshed)
 // Effectively permanent: the user stays logged in until THEY log out (which
@@ -26,15 +26,17 @@ function secret(name: "JWT_ACCESS_SECRET" | "JWT_REFRESH_SECRET"): Uint8Array {
 export interface AccessTokenPayload {
   sub: string; // user id
   role: "USER" | "ADMIN";
+  campusId?: string | null; // null = user needs to pick a campus
 }
 
 export interface RefreshTokenPayload {
   sub: string; // user id
   jti: string; // unique token id
+  campusId?: string | null; // preserved so middleware can restore it
 }
 
 export async function signAccessToken(payload: AccessTokenPayload): Promise<string> {
-  return new SignJWT({ role: payload.role })
+  return new SignJWT({ role: payload.role, campusId: payload.campusId ?? null })
     .setProtectedHeader({ alg: "HS256" })
     .setSubject(payload.sub)
     .setIssuer(ISSUER)
@@ -55,15 +57,19 @@ export async function verifyAccessToken(
     });
     if (typeof payload.sub !== "string") return null;
     if (payload.role !== "USER" && payload.role !== "ADMIN") return null;
-    return { sub: payload.sub, role: payload.role };
+    return {
+      sub: payload.sub,
+      role: payload.role,
+      campusId: typeof payload.campusId === "string" ? payload.campusId : null,
+    };
   } catch {
     return null;
   }
 }
 
-export async function signRefreshToken(sub: string): Promise<string> {
+export async function signRefreshToken(sub: string, campusId?: string | null): Promise<string> {
   const jti = crypto.randomUUID();
-  return new SignJWT({})
+  return new SignJWT({ campusId: campusId ?? null })
     .setProtectedHeader({ alg: "HS256" })
     .setSubject(sub)
     .setJti(jti)
@@ -86,7 +92,11 @@ export async function verifyRefreshToken(
     if (typeof payload.sub !== "string" || typeof payload.jti !== "string") {
       return null;
     }
-    return { sub: payload.sub, jti: payload.jti };
+    return {
+      sub: payload.sub,
+      jti: payload.jti,
+      campusId: typeof payload.campusId === "string" ? payload.campusId : null,
+    };
   } catch {
     return null;
   }

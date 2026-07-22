@@ -22,6 +22,7 @@ import { getCurrentUser, isAdmin } from "@/lib/auth/session";
 import { getMarketplaceStats, type ActivityKind } from "@/lib/stats";
 import { formatPrice, timeAgo } from "@/lib/format";
 import { cn } from "@/lib/utils";
+import { PdfDownloadButton } from "@/components/admin/pdf-download-button";
 
 const ACTIVITY_ICON: Record<ActivityKind, LucideIcon> = {
   SIGNUP: UserPlus,
@@ -64,16 +65,19 @@ export default async function AdminStatsPage() {
   const maxCatCount = Math.max(1, ...s.byCategory.map((c) => c.count));
 
   return (
-    <div className="mx-auto w-full max-w-4xl px-4 py-6 md:px-6">
+    <div id="stats-dashboard" className="mx-auto w-full max-w-4xl px-4 py-6 md:px-6 bg-background">
       <Link
         href="/admin"
         className="mb-4 inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground"
       >
         <ArrowLeft aria-hidden className="size-4" /> Admin
       </Link>
-      <div className="mb-5 flex items-center gap-2">
-        <TrendingUp aria-hidden className="size-5 text-primary" />
-        <h1 className="text-xl font-bold tracking-tight">Marketplace stats</h1>
+      <div className="mb-5 flex items-center justify-between">
+        <div className="flex items-center gap-2">
+          <TrendingUp aria-hidden className="size-5 text-primary" />
+          <h1 className="text-xl font-bold tracking-tight">Marketplace stats</h1>
+        </div>
+        <PdfDownloadButton targetId="stats-dashboard" filename="Marketplace_Stats.pdf" />
       </div>
 
       {/* Headline tiles */}

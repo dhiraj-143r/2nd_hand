@@ -69,7 +69,7 @@ export function ReportButton({ itemId }: { itemId: string }) {
 
         {done ? (
           <p className="rounded-lg border border-primary/30 bg-accent/50 px-4 py-3 text-sm font-medium text-primary">
-            Report received. Thanks for keeping CampusKart safe.
+            Report received. Thanks for keeping FARZii safe.
           </p>
         ) : (
           <>

@@ -53,7 +53,7 @@ export async function generateMetadata({
     title: item.title,
     description,
     openGraph: {
-      title: `${item.title} · CampusKart`,
+      title: `${item.title} · FARZii`,
       description,
       type: "website",
       ...(cover ? { images: [{ url: cover, width: 800, height: 600 }] } : {}),
@@ -113,7 +113,7 @@ function SellerCard({ item }: { item: ItemDetail }) {
           </p>
         ) : seller.emailVerified ? (
           <p className="text-xs font-medium text-primary">
-            100% verified {seller.campus?.name || seller.university} student
+            {seller.campus?.name || seller.university} student
           </p>
         ) : null}
         
@@ -357,7 +357,7 @@ export default async function ItemPage({ params }: ItemPageProps) {
       )}
 
       {/* Mobile sticky CTA bar — sits above the bottom nav */}
-      <div className="fixed inset-x-0 bottom-16 z-30 border-t border-border/70 bg-background/95 px-4 py-3 backdrop-blur supports-[backdrop-filter]:bg-background/85 md:hidden">
+      <div className="fixed inset-x-0 bottom-[calc(4rem+env(safe-area-inset-bottom))] z-30 border-t border-border/70 bg-background/95 px-4 py-3 backdrop-blur supports-[backdrop-filter]:bg-background/85 md:hidden">
         <div className="mx-auto flex max-w-md items-center gap-3">
           <div className="min-w-0">
             <p className="text-lg font-extrabold tracking-tight tabular-nums text-primary">

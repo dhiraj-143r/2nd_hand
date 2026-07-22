@@ -18,13 +18,14 @@ import {
   activeFilterCount,
   type BrowseState,
 } from "@/components/browse/constants";
+import type { PublicCampus } from "@/lib/campus";
 
 /**
  * Mobile filters: a bottom sheet wrapping the same FiltersPanel used in the
  * desktop sidebar. Filters apply instantly (URL navigation) — the footer
  * button just closes the sheet.
  */
-export function FilterSheet({ state }: { state: BrowseState }) {
+export function FilterSheet({ state, adminCampuses }: { state: BrowseState; adminCampuses?: PublicCampus[] }) {
   const count = activeFilterCount(state);
 
   return (
@@ -53,7 +54,7 @@ export function FilterSheet({ state }: { state: BrowseState }) {
           </SheetDescription>
         </SheetHeader>
         <div className="overflow-y-auto px-4">
-          <FiltersPanel state={state} />
+          <FiltersPanel state={state} adminCampuses={adminCampuses} />
         </div>
         <SheetFooter>
           <SheetClose render={<Button size="lg" className="w-full" />}>

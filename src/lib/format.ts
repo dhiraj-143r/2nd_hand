@@ -1,5 +1,5 @@
 /**
- * Formatting helpers for CampusKart.
+ * Formatting helpers for FARZii.
  * Prices are stored in paise (1 rupee = 100 paise).
  */
 

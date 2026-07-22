@@ -26,10 +26,11 @@ import {
 import { Textarea } from "@/components/ui/textarea";
 import { cn } from "@/lib/utils";
 
-type Channel = "INAPP" | "WHATSAPP" | "EMAIL";
+type Channel = "INAPP" | "WHATSAPP" | "EMAIL" | "PUSH";
 
 const CHANNELS: { value: Channel; label: string }[] = [
   { value: "INAPP", label: "In-app" },
+  { value: "PUSH", label: "Push notification" },
   { value: "WHATSAPP", label: "WhatsApp" },
   { value: "EMAIL", label: "Email" },
 ];
@@ -39,7 +40,8 @@ interface BroadcastResult {
   inapp: number;
   whatsapp: number;
   email: number;
-  eligible: { whatsapp: number; email: number };
+  push: number;
+  eligible: { whatsapp: number; email: number; push: number };
 }
 
 export function BroadcastForm({
@@ -267,6 +269,12 @@ export function BroadcastForm({
           <ul className="mt-1 space-y-0.5 text-muted-foreground">
             {channels.includes("INAPP") && (
               <li>In-app notifications created: {result.inapp}</li>
+            )}
+            {channels.includes("PUSH") && (
+              <li>
+                Push notifications sent: {result.push} of{" "}
+                {result.eligible.push} with registered devices
+              </li>
             )}
             {channels.includes("WHATSAPP") && (
               <li>

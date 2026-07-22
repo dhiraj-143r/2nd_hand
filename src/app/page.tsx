@@ -1,13 +1,14 @@
 import Link from "next/link";
-import { PackageOpen, Sparkles, Users } from "lucide-react";
+
 
 import { SummaryCard } from "@/components/items/summary-card";
 import { CATEGORIES } from "@/components/browse/constants";
 import { Button } from "@/components/ui/button";
-import { db } from "@/lib/db";
+
 import { getCurrentUser } from "@/lib/auth/session";
 import { resolveVisibleCampusIds } from "@/lib/campus";
 import { searchItems, type ItemSummary } from "@/lib/items-query";
+import { AppDownloadButton } from "@/components/app-download-button";
 
 function Hero() {
   return (
@@ -27,20 +28,18 @@ function Hero() {
         <div className="absolute -top-16 right-[-10%] size-80 rounded-full bg-highlight/20 blur-3xl" />
       </div>
 
-      <div className="mx-auto flex w-full max-w-6xl flex-col items-center gap-6 px-4 py-16 text-center md:gap-8 md:px-6 md:py-24">
-        <p className="inline-flex items-center gap-1.5 rounded-full border border-primary/25 bg-primary/10 px-3 py-1 text-xs font-medium text-primary">
-          <Sparkles aria-hidden className="size-3.5" />
-          Seniors sell. Freshers save.
-        </p>
+      <div className="mx-auto flex w-full max-w-6xl flex-col items-center gap-6 px-4 py-8 text-center md:gap-8 md:px-6 md:py-14">
 
         <h1 className="max-w-2xl text-4xl font-bold tracking-tight text-balance md:text-6xl">
           Your campus.{" "}
           <span className="text-primary">Your marketplace.</span>
         </h1>
 
-        <p className="max-w-xl text-base text-pretty text-muted-foreground md:text-lg">
-          Books, cycles, mattresses, electronics — everything a fresher needs,
-          straight from seniors on your campus. No shipping, no strangers.
+        <p className="max-w-xl text-base font-medium tracking-wide text-pretty text-foreground/90 md:text-lg">
+          Find what you need. Sell what you don&apos;t.
+        </p>
+        <p className="max-w-xl text-sm italic tracking-wide text-muted-foreground md:text-base">
+          No shipping. No strangers. Just your buddies.
         </p>
 
         <div className="flex w-full max-w-sm flex-col gap-3 sm:w-auto sm:max-w-none sm:flex-row">
@@ -59,48 +58,13 @@ function Hero() {
           >
             Sell something
           </Button>
+          <AppDownloadButton />
         </div>
       </div>
     </section>
   );
 }
 
-function StatsStrip({
-  liveItems,
-  students,
-}: {
-  liveItems: number;
-  students: number;
-}) {
-  return (
-    <section
-      aria-label="Marketplace stats"
-      className="mx-auto flex w-full max-w-6xl items-center justify-center gap-6 px-4 pt-6 md:px-6 md:pt-8"
-    >
-      <p className="flex items-center gap-2 text-sm text-muted-foreground">
-        <PackageOpen aria-hidden className="size-4 text-primary" />
-        <span>
-          <strong className="font-semibold text-foreground tabular-nums">
-            {liveItems}
-          </strong>{" "}
-          items live
-        </span>
-      </p>
-      <span aria-hidden className="text-border">
-        ·
-      </span>
-      <p className="flex items-center gap-2 text-sm text-muted-foreground">
-        <Users aria-hidden className="size-4 text-primary" />
-        <span>
-          <strong className="font-semibold text-foreground tabular-nums">
-            {students}
-          </strong>{" "}
-          students
-        </span>
-      </p>
-    </section>
-  );
-}
 
 function CategoryRow() {
   return (
@@ -177,16 +141,11 @@ export default async function Home() {
   const viewer = await getCurrentUser();
   const viewerCampusIds = await resolveVisibleCampusIds(viewer?.campusId);
 
-  const [{ items }, liveItems, students] = await Promise.all([
-    searchItems({ take: 8, activeOnly: true, viewerCampusIds }),
-    db.item.count({ where: { status: "ACTIVE" } }),
-    db.user.count(),
-  ]);
+  const { items } = await searchItems({ take: 8, activeOnly: true, viewerCampusIds });
 
   return (
     <>
       <Hero />
-      <StatsStrip liveItems={liveItems} students={students} />
       <CategoryRow />
       <FreshSection items={items} />
     </>

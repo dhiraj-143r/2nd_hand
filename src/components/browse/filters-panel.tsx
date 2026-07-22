@@ -17,9 +17,18 @@ import {
   PRICE_PRESETS,
   type BrowseState,
 } from "@/components/browse/constants";
+import type { PublicCampus } from "@/lib/campus";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 
 type FiltersPanelProps = {
   state: BrowseState;
+  adminCampuses?: PublicCampus[];
   className?: string;
 };
 
@@ -36,7 +45,7 @@ function SectionHeading({ children }: { children: React.ReactNode }) {
  * the URL is the single source of truth, so filtered views are shareable and
  * back-button friendly.
  */
-export function FiltersPanel({ state, className }: FiltersPanelProps) {
+export function FiltersPanel({ state, adminCampuses, className }: FiltersPanelProps) {
   const router = useRouter();
 
   // Local drafts only for the price inputs (applied on submit);
@@ -113,6 +122,33 @@ export function FiltersPanel({ state, className }: FiltersPanelProps) {
           })}
         </div>
       </section>
+
+      {adminCampuses && adminCampuses.length > 0 && (
+        <>
+          <Separator />
+          <section aria-label="Campus" className="space-y-3">
+            <SectionHeading>Campus</SectionHeading>
+            <Select
+              value={state.campus ?? "all"}
+              onValueChange={(value: string | null) => {
+                if (value) navigate({ ...state, campus: value === "all" ? undefined : value })
+              }}
+            >
+              <SelectTrigger className="w-full bg-card">
+                <SelectValue placeholder="All campuses" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">All Campuses</SelectItem>
+                {adminCampuses.map((c) => (
+                  <SelectItem key={c.id} value={c.id}>
+                    {c.name}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </section>
+        </>
+      )}
 
       <Separator />
 

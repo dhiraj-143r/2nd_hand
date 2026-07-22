@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { Heart } from "lucide-react";
+import { Heart, ArrowLeft } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { SummaryCard } from "@/components/items/summary-card";
@@ -11,7 +11,7 @@ import type { ItemSummary } from "@/lib/items-query";
 
 export const metadata: Metadata = {
   title: "Favorites",
-  description: "Items you've saved on CampusKart.",
+  description: "Items you've saved on FARZii.",
 };
 
 function EmptyState() {
@@ -81,6 +81,10 @@ export default async function FavoritesPage() {
   return (
     <div className="mx-auto w-full max-w-6xl px-4 py-6 md:px-6 md:py-8">
       <header className="mb-5">
+        <Link href="/profile" className="mb-2 inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground">
+          <ArrowLeft aria-hidden className="size-4" />
+          Profile
+        </Link>
         <h1 className="text-xl font-bold tracking-tight md:text-2xl">
           Favorites
         </h1>

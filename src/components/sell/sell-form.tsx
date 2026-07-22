@@ -275,6 +275,13 @@ export function SellForm({ seller, mode = "create", initialItem }: SellFormProps
   return (
     <div className="mx-auto w-full max-w-xl px-4 py-6">
       <header className="mb-5">
+        <Link
+          href="/"
+          className="mb-4 inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground"
+        >
+          <ArrowLeft aria-hidden className="size-4" />
+          Cancel
+        </Link>
         <h1 className="text-xl font-bold text-foreground">
           {mode === "edit" ? "Edit listing" : "Sell an item"}
         </h1>

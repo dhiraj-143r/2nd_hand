@@ -6,7 +6,7 @@ import { getCurrentUser } from "@/lib/auth/session";
 import { SellForm } from "@/components/sell/sell-form";
 import type { CategoryValue, ConditionValue } from "@/lib/validators/item";
 
-export const metadata: Metadata = { title: "Edit listing · CampusKart" };
+export const metadata: Metadata = { title: "Edit listing · FARZii" };
 
 export default async function EditListingPage({
   params,

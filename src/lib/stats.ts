@@ -202,7 +202,7 @@ export async function getMarketplaceStats(): Promise<MarketplaceStats> {
     ...recentUsers.map((u) => ({
       kind: "SIGNUP" as const,
       at: u.createdAt.toISOString(),
-      text: `${u.name} joined CampusKart`,
+      text: `${u.name} joined FARZii`,
       href: `/users/${u.id}`,
     })),
     ...recentItems.map((i) => ({

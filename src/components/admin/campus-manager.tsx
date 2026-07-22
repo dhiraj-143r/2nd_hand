@@ -29,6 +29,8 @@ export interface AdminCampus {
   active: boolean;
   visibleCampusIds: string[];
   requireVerificationToSell: boolean;
+  whatsappNewItemAlerts: boolean;
+  whatsappMessageAlerts: boolean;
   userCount: number;
   itemCount: number;
   representatives?: { email: string; name: string; title: string }[];
@@ -179,6 +181,8 @@ function CampusCard({
   const [active, setActive] = useState(campus.active);
   const [visible, setVisible] = useState<string[]>(campus.visibleCampusIds);
   const [requireVerify, setRequireVerify] = useState(campus.requireVerificationToSell);
+  const [waNewItem, setWaNewItem] = useState(campus.whatsappNewItemAlerts);
+  const [waMessage, setWaMessage] = useState(campus.whatsappMessageAlerts);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [saved, setSaved] = useState(false);
@@ -192,7 +196,9 @@ function CampusCard({
   const dirty =
     active !== campus.active ||
     !sameSet(visible, campus.visibleCampusIds) ||
-    requireVerify !== campus.requireVerificationToSell;
+    requireVerify !== campus.requireVerificationToSell ||
+    waNewItem !== campus.whatsappNewItemAlerts ||
+    waMessage !== campus.whatsappMessageAlerts;
 
   async function del() {
     setDeleting(true);
@@ -229,7 +235,13 @@ function CampusCard({
       const res = await fetch(`/api/admin/campuses/${campus.id}`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ active, visibleCampusIds: visible, requireVerificationToSell: requireVerify }),
+        body: JSON.stringify({
+          active,
+          visibleCampusIds: visible,
+          requireVerificationToSell: requireVerify,
+          whatsappNewItemAlerts: waNewItem,
+          whatsappMessageAlerts: waMessage,
+        }),
       });
       const json = await res.json().catch(() => null);
       if (!res.ok || !json?.success) {
@@ -326,6 +338,41 @@ function CampusCard({
         />
       </div>
 
+      {/* WhatsApp Alerts toggles */}
+      <div className="grid gap-3 sm:grid-cols-2">
+        <div className="flex items-center justify-between gap-3 rounded-lg bg-muted/50 p-3">
+          <div className="min-w-0">
+            <p className="text-sm font-medium">WhatsApp: New Items</p>
+            <p className="mt-0.5 text-xs text-muted-foreground">
+              Notify opted-in students when new items are posted.
+            </p>
+          </div>
+          <Switch
+            id={`wa-item-${campus.id}`}
+            checked={waNewItem}
+            onCheckedChange={(v) => {
+              setSaved(false);
+              setWaNewItem(v);
+            }}
+          />
+        </div>
+        <div className="flex items-center justify-between gap-3 rounded-lg bg-muted/50 p-3">
+          <div className="min-w-0">
+            <p className="text-sm font-medium">WhatsApp: Messages</p>
+            <p className="mt-0.5 text-xs text-muted-foreground">
+              Notify users about unread messages.
+            </p>
+          </div>
+          <Switch
+            id={`wa-msg-${campus.id}`}
+            checked={waMessage}
+            onCheckedChange={(v) => {
+              setSaved(false);
+              setWaMessage(v);
+            }}
+          />
+        </div>
+      </div>
       <CampusRoleManager campus={campus} />
 
       <div className="flex flex-wrap items-center gap-3">
@@ -393,10 +440,13 @@ function CampusRoleManager({ campus }: { campus: AdminCampus }) {
   const [error, setError] = useState<string | null>(null);
   const [, startTransition] = useTransition();
 
+  const [success, setSuccess] = useState(false);
+
   async function assignRole(e: React.FormEvent) {
     e.preventDefault();
     setBusy(true);
     setError(null);
+    setSuccess(false);
     try {
       const res = await fetch("/api/admin/campus-roles", {
         method: "POST",
@@ -410,6 +460,8 @@ function CampusRoleManager({ campus }: { campus: AdminCampus }) {
       }
       setEmail("");
       setTitle("");
+      setSuccess(true);
+      setTimeout(() => setSuccess(false), 3000);
       startTransition(() => router.refresh());
     } catch {
       setError("Network error.");
@@ -454,7 +506,7 @@ function CampusRoleManager({ campus }: { campus: AdminCampus }) {
                 <p className="font-medium">{rep.name} <span className="text-muted-foreground font-normal">({rep.email})</span></p>
                 <p className="text-xs text-amber-600 font-semibold">{rep.title}</p>
               </div>
-              <Button variant="ghost" size="sm" className="h-8 text-destructive" onClick={() => removeRole(rep.email)} disabled={busy}>
+              <Button type="button" variant="ghost" size="sm" className="h-8 text-destructive" onClick={() => removeRole(rep.email)} disabled={busy}>
                 Remove
               </Button>
             </li>
@@ -478,6 +530,7 @@ function CampusRoleManager({ campus }: { campus: AdminCampus }) {
         </Button>
       </form>
       {error && <p className="text-xs text-destructive mt-2">{error}</p>}
+      {success && <p className="text-xs text-green-600 mt-2">Successfully assigned role!</p>}
     </div>
   );
 }

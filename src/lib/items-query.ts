@@ -1,5 +1,5 @@
 /**
- * Shared item query layer for CampusKart browse, search, and detail pages.
+ * Shared item query layer for FARZii browse, search, and detail pages.
  *
  * All browse surfaces (landing, /browse, related items) go through
  * `searchItems` so filtering rules stay in one place:

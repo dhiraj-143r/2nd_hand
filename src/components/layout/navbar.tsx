@@ -11,7 +11,7 @@ function Logo() {
     <Link
       href="/"
       className="flex shrink-0 items-center gap-1.5 rounded-md text-lg font-bold tracking-tight outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
-      aria-label="CampusKart home"
+      aria-label="FARZii home"
     >
       <span
         aria-hidden
@@ -28,7 +28,7 @@ function Logo() {
 
 export function Navbar() {
   return (
-    <header className="sticky top-0 z-40 border-b border-border/70 bg-background/85 backdrop-blur supports-[backdrop-filter]:bg-background/70">
+    <header className="sticky top-0 z-40 border-b border-border/70 bg-background/85 pt-[env(safe-area-inset-top)] backdrop-blur supports-[backdrop-filter]:bg-background/70">
       <nav
         aria-label="Main"
         className="mx-auto flex h-14 w-full max-w-6xl items-center gap-3 px-4 md:h-16 md:gap-6 md:px-6"

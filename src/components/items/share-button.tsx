@@ -72,6 +72,21 @@ export function ShareButton({
 
     const absolute = toAbsolute(url);
 
+    // Try Capacitor Share plugin first (native app — always shows Android share sheet)
+    try {
+      const { Share } = await import("@capacitor/share");
+      await Share.share({
+        title,
+        text: title,
+        url: absolute,
+        dialogTitle: "Share this listing",
+      });
+      trackShare();
+      return;
+    } catch {
+      // Not in native app or Share plugin not available — fall through
+    }
+
     // Native share sheet (mobile / supported browsers). navigator.share is
     // absent in headless/desktop environments — the code must not throw there.
     if (typeof navigator !== "undefined" && typeof navigator.share === "function") {

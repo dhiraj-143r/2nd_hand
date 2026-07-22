@@ -139,6 +139,10 @@ function CampusPickerForm() {
                 </Select>
               )}
 
+              <p className="text-sm font-medium text-destructive">
+                Note: You cannot change your campus later.
+              </p>
+
               {error && <p className="text-sm text-destructive">{error}</p>}
 
               <Button

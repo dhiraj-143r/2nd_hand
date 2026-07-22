@@ -37,6 +37,7 @@ export async function POST(req: Request) {
         avatarUrl: true,
         emailVerified: true,
         passwordHash: true,
+        campusId: true,
       },
     });
 
@@ -68,19 +69,10 @@ export async function POST(req: Request) {
       return INVALID_CREDENTIALS();
     }
 
-    if (!user.emailVerified) {
-      // Distinct code so the UI can offer "resend verification". Only reached
-      // with correct credentials, so it leaks nothing to guessers.
-      return fail(
-        403,
-        "EMAIL_NOT_VERIFIED",
-        "Please verify your email before logging in."
-      );
-    }
-
+    // Removed email verification check so users can login immediately
     const [accessToken, refreshToken] = await Promise.all([
-      signAccessToken({ sub: user.id, role: user.role }),
-      signRefreshToken(user.id),
+      signAccessToken({ sub: user.id, role: user.role, campusId: user.campusId }),
+      signRefreshToken(user.id, user.campusId),
     ]);
     await persistRefreshToken(user.id, refreshToken);
 

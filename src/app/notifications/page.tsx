@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import {
+  ArrowLeft,
   Bell,
   Heart,
   MessageCircle,
@@ -104,6 +105,10 @@ export default async function NotificationsPage() {
 
   return (
     <div className="mx-auto w-full max-w-2xl px-4 py-6 md:px-6">
+      <Link href="/profile" className="mb-2 inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground">
+        <ArrowLeft aria-hidden className="size-4" />
+        Profile
+      </Link>
       <div className="mb-4 flex items-center justify-between gap-3">
         <h1 className="text-xl font-bold tracking-tight">Notifications</h1>
         {unreadCount > 0 && <MarkAllReadButton />}

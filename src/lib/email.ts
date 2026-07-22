@@ -83,11 +83,11 @@ async function send(mail: OutgoingEmail): Promise<void> {
 export async function sendOtpEmail(to: string, code: string): Promise<void> {
   await send({
     to,
-    subject: "Your CampusKart verification code",
+    subject: "Your FARZii verification code",
     text: [
-      "Welcome to CampusKart — the exclusive student marketplace!",
+      "Welcome to FARZii — the exclusive student marketplace!",
       "",
-      `CampusKart OTP for ${to}: ${code}`,
+      `FARZii OTP for ${to}: ${code}`,
       "",
       "Enter this 6-digit code on the verification screen. It expires in 10 minutes.",
       "",

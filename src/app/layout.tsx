@@ -7,6 +7,8 @@ import { BottomNav } from "@/components/layout/bottom-nav";
 import { Footer } from "@/components/layout/footer";
 import { Navbar } from "@/components/layout/navbar";
 import { ThemeProvider } from "@/components/theme-provider";
+import { CapacitorListener } from "@/components/capacitor-listener";
+import { PushRegistration } from "@/components/push-registration";
 
 const geistSans = Geist({
   variable: "--font-sans",
@@ -20,11 +22,31 @@ const geistMono = Geist_Mono({
 
 export const metadata: Metadata = {
   title: {
-    default: "CampusKart — Your campus marketplace",
-    template: "%s · CampusKart",
+    default: "FARZii — Buy. Sell. Repeat.",
+    template: "%s · FARZii",
   },
   description:
     "Buy and sell second-hand campus essentials — books, cycles, electronics and more. From seniors moving out to freshers moving in.",
+  manifest: "/manifest.json",
+  appleWebApp: {
+    capable: true,
+    statusBarStyle: "black-translucent",
+    title: "FARZii",
+  },
+  other: {
+    "mobile-web-app-capable": "yes",
+  },
+};
+
+export const viewport = {
+  width: "device-width",
+  initialScale: 1,
+  maximumScale: 1,
+  viewportFit: "cover",
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: "#ffffff" },
+    { media: "(prefers-color-scheme: dark)", color: "#09090b" },
+  ],
 };
 
 export default function RootLayout({
@@ -45,6 +67,8 @@ export default function RootLayout({
           enableSystem
           disableTransitionOnChange
         >
+          <CapacitorListener />
+          <PushRegistration />
           <Navbar />
           <main className="flex flex-1 flex-col pb-20 md:pb-0">{children}</main>
           <Footer />

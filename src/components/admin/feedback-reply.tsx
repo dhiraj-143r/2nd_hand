@@ -98,7 +98,7 @@ export function FeedbackReply({
           </Button>
           <a
             href={`mailto:${email}?subject=${encodeURIComponent(
-              "Re: your CampusKart feedback"
+              "Re: your FARZii feedback"
             )}`}
             className="inline-flex items-center gap-1.5 text-xs text-muted-foreground hover:text-foreground"
           >

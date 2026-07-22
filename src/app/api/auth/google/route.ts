@@ -142,8 +142,8 @@ export async function POST(req: Request) {
 
     // Issue JWT tokens and set cookies.
     const [accessToken, refreshToken] = await Promise.all([
-      signAccessToken({ sub: user.id, role: user.role }),
-      signRefreshToken(user.id),
+      signAccessToken({ sub: user.id, role: user.role, campusId: user.campusId }),
+      signRefreshToken(user.id, user.campusId),
     ]);
     await persistRefreshToken(user.id, refreshToken);
 

@@ -38,7 +38,7 @@ const sendSchema = z.object({
   campusId: campusTarget,
   categories: z.array(z.enum(CATEGORY_VALUES)).max(CATEGORY_VALUES.length).default([]),
   channels: z
-    .array(z.enum(["INAPP", "WHATSAPP", "EMAIL"]))
+    .array(z.enum(["INAPP", "WHATSAPP", "EMAIL", "PUSH"]))
     .min(1, "Pick at least one channel"),
   title: z.string().trim().min(2, "Title is too short").max(120),
   body: z.string().trim().min(2, "Message is too short").max(2000),

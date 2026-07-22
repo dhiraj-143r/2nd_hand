@@ -3,6 +3,9 @@
  * expiry) — the cheap check that gates page access. Route handlers and
  * server components still re-verify and hit the DB for authoritative state;
  * this is defense-in-depth plus good UX, not the only line of defense.
+ *
+ * CAMPUS ENFORCEMENT: If a logged-in user has no campusId in their JWT,
+ * they are redirected to /select-campus before accessing any protected page.
  */
 import { NextResponse, type NextRequest } from "next/server";
 import {
@@ -16,13 +19,35 @@ import { getPublicOrigin } from "@/lib/http";
 
 const isProd = process.env.NODE_ENV === "production";
 
+/** Pages the user must be able to reach even without a campus. */
+const CAMPUS_EXEMPT_PATHS = [
+  "/select-campus",
+  "/login",
+  "/signup",
+  "/api/",
+  "/_next/",
+  "/favicon",
+];
+
+function isCampusExempt(pathname: string): boolean {
+  return CAMPUS_EXEMPT_PATHS.some((p) => pathname.startsWith(p));
+}
+
 export async function middleware(req: NextRequest) {
   const { pathname, search } = req.nextUrl;
 
   const token = req.cookies.get(ACCESS_COOKIE)?.value;
   const payload = token ? await verifyAccessToken(token) : null;
 
-  if (payload) return NextResponse.next();
+  if (payload) {
+    // Logged in — but do they have a campus?
+    if (!payload.campusId && !isCampusExempt(pathname)) {
+      const pickerUrl = new URL("/select-campus", getPublicOrigin(req));
+      pickerUrl.searchParams.set("next", pathname + search);
+      return NextResponse.redirect(pickerUrl);
+    }
+    return NextResponse.next();
+  }
 
   // Access token missing/expired → SILENT REFRESH from the refresh cookie so
   // active users aren't bounced to login every 15 minutes. We mint a fresh
@@ -35,6 +60,9 @@ export async function middleware(req: NextRequest) {
     const newAccess = await signAccessToken({
       sub: refreshPayload.sub,
       role: "USER",
+      // Carry the campusId from the refresh token so users don't get
+      // bounced to the campus picker every time the access token expires.
+      campusId: refreshPayload.campusId ?? null,
     });
     // Forward the fresh token to THIS request's server components (so the page
     // renders logged-in), and also set it on the browser response.
@@ -76,5 +104,11 @@ export const config = {
     // NOTE: /admin is intentionally NOT here. It self-gates to a 404 for
     // non-admins (see requireAdmin/isAdmin), so it stays invisible — a login
     // redirect from middleware would leak that the path exists.
+
+    // Campus enforcement — also match the home and browse pages so users
+    // without a campus are always redirected to the picker.
+    "/",
+    "/browse/:path*",
+    "/items/:path*",
   ],
 };

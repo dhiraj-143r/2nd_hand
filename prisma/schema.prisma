@@ -70,7 +70,9 @@ model Campus {
   // When true, sellers on this campus must verify a college email before
   // posting. When false, anyone assigned to this campus can sell directly.
   // Managed from the admin panel per campus.
-  requireVerificationToSell Boolean @default(true)
+  requireVerificationToSell Boolean  @default(true)
+  whatsappNewItemAlerts     Boolean  @default(true)
+  whatsappMessageAlerts     Boolean  @default(true)
   createdAt    DateTime @default(now())
   updatedAt    DateTime @updatedAt
 
@@ -122,6 +124,8 @@ model User {
   feedback           Feedback[]
   refreshTokens      RefreshToken[]
   verificationTokens VerificationToken[]
+  pushTokens         PushToken[]
+  appDownloads       AppDownload[]
 
   @@index([university])
   @@index([campusId])
@@ -314,9 +318,79 @@ model ConversationReport {
   @@index([status, createdAt(sort: Desc)])
 }
 
+model PushToken {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  token     String   @unique // The FCM registration token
+  platform  String   @default("android") // "android" | "ios" | "web"
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([userId])
+}
+
+/// Audit log for every notification sent from the admin panel.
+/// Tracks targeting, channels, delivery stats, and the admin who sent it.
+model NotificationLog {
+  id             String   @id @default(cuid())
+  /// The admin who sent this notification.
+  sentById       String
+  /// Title of the notification.
+  title          String
+  /// Body / message content.
+  body           String
+  /// Optional image URL shown in the notification.
+  imageUrl       String?
+  /// Deep link URL — where the user goes when tapping the notification.
+  deepLink       String?
+  /// "NORMAL" | "HIGH" — maps to FCM priority.
+  priority       String   @default("NORMAL")
+  /// Targeting: campus id or "ALL".
+  targetCampusId String   @default("ALL")
+  /// Targeting: category filters (empty = all).
+  targetCategories String[] @default([])
+  /// Channels used: "INAPP", "PUSH", "WHATSAPP", "EMAIL".
+  channels       String[]
+  /// Total recipients matched by targeting.
+  recipientCount Int      @default(0)
+  /// Successful in-app notifications created.
+  deliveredInapp Int      @default(0)
+  /// Successful push notifications sent to devices.
+  deliveredPush  Int      @default(0)
+  /// Successful WhatsApp messages sent.
+  deliveredWhatsapp Int   @default(0)
+  /// Successful emails sent.
+  deliveredEmail Int      @default(0)
+  /// "SENT" | "SCHEDULED" | "FAILED" | "CANCELLED"
+  status         String   @default("SENT")
+  /// Optional: scheduled send time (null = sent immediately).
+  scheduledFor   DateTime?
+  /// When the notification was actually sent.
+  sentAt         DateTime @default(now())
+  createdAt      DateTime @default(now())
+
+  @@index([sentAt(sort: Desc)])
+  @@index([status])
+}
+
 model SiteConfig {
   id             String   @id @default("global")
   splashVideoUrl String?
   heroVideoUrl   String?
   updatedAt      DateTime @updatedAt
+}
+
+/// Tracks each APK download for admin analytics.
+model AppDownload {
+  id        String   @id @default(cuid())
+  ip        String?
+  userAgent String?
+  referrer  String?
+  /// Link to user if they were logged in when downloading.
+  userId    String?
+  user      User?    @relation(fields: [userId], references: [id])
+  createdAt DateTime @default(now())
+
+  @@index([createdAt(sort: Desc)])
 }

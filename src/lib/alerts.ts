@@ -72,19 +72,35 @@ export async function alertUsersOfNewItem(item: {
 
   // WhatsApp pings, capped. Sequential is fine at campus scale for the console
   // provider; a real provider swap should batch/queue here.
-  const appUrl = process.env.NEXT_PUBLIC_APP_URL ?? "http://localhost:3000";
-  const body = [
-    `🛍️ New on CampusKart: ${item.title}`,
-    `Price: ${formatPrice(item.price)}`,
-    `${appUrl}/items/${item.id}`,
-    ``,
-    `You get these alerts because you opted in. Manage them in your profile: ${appUrl}/profile`,
-  ].join("\n");
+  let shouldSendWhatsApp = true;
+  if (item.campusId) {
+    const campus = await db.campus.findUnique({
+      where: { id: item.campusId },
+      select: { whatsappNewItemAlerts: true },
+    });
+    if (campus && !campus.whatsappNewItemAlerts) {
+      shouldSendWhatsApp = false;
+    }
+  }
 
-  for (const u of subscribers.slice(0, WHATSAPP_FANOUT_CAP)) {
-    if (!u.phone) continue;
-    await sendWhatsApp({ to: u.phone, body }).catch((err) =>
-      console.error(`[alerts] whatsapp send failed for ${u.id}:`, err)
-    );
+  if (shouldSendWhatsApp) {
+    const appUrl = process.env.NEXT_PUBLIC_APP_URL ?? "http://localhost:3000";
+    const body = [
+      `🛍️ New item added on FARZii for your campus: ${item.title} at ${formatPrice(item.price)}!`,
+      `${appUrl}/items/${item.id}`,
+    ].join("\n");
+
+    for (const u of subscribers.slice(0, WHATSAPP_FANOUT_CAP)) {
+      if (!u.phone) continue;
+      await sendWhatsApp({
+        to: u.phone,
+        body,
+        templateName: "new_item_alert",
+        templateParams: [item.title, formatPrice(item.price).replace("₹", "")],
+        templateButtonUrlParam: item.id,
+      }).catch((err) =>
+        console.error(`[alerts] whatsapp send failed for ${u.id}:`, err)
+      );
+    }
   }
 }

@@ -36,13 +36,13 @@ export async function POST() {
 
     const user = await db.user.findUnique({
       where: { id: rotation.userId },
-      select: { id: true, role: true, emailVerified: true },
+      select: { id: true, role: true, emailVerified: true, campusId: true },
     });
     if (!user || !user.emailVerified) return rejectAndClear("Session invalid");
 
     const [accessToken, refreshToken] = await Promise.all([
-      signAccessToken({ sub: user.id, role: user.role }),
-      signRefreshToken(user.id),
+      signAccessToken({ sub: user.id, role: user.role, campusId: user.campusId }),
+      signRefreshToken(user.id, user.campusId),
     ]);
     await persistRefreshToken(user.id, refreshToken);
 

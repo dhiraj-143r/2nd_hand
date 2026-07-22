@@ -16,12 +16,14 @@ export default async function AdminUsersPage() {
     googleUsers,
     emailUsers,
     verifiedSellers,
+    phoneUsers,
     campusBreakdown,
   ] = await Promise.all([
     db.user.count(),
     db.user.count({ where: { googleId: { not: null } } }),
     db.user.count({ where: { googleId: null } }),
     db.user.count({ where: { campusVerified: true } }),
+    db.user.count({ where: { phone: { not: null } } }),
     db.campus.findMany({
       orderBy: { name: "asc" },
       select: {
@@ -40,7 +42,7 @@ export default async function AdminUsersPage() {
   // Per-campus Google vs Email breakdown.
   const campusStats = await Promise.all(
     campusBreakdown.map(async (campus) => {
-      const [google, email, verified] = await Promise.all([
+      const [google, email, verified, phone] = await Promise.all([
         db.user.count({
           where: { campusId: campus.id, googleId: { not: null } },
         }),
@@ -50,6 +52,9 @@ export default async function AdminUsersPage() {
         db.user.count({
           where: { campusId: campus.id, campusVerified: true },
         }),
+        db.user.count({
+          where: { campusId: campus.id, phone: { not: null } },
+        }),
       ]);
       return {
         ...campus,
@@ -57,6 +62,7 @@ export default async function AdminUsersPage() {
         google,
         email,
         verified,
+        phone,
       };
     })
   );
@@ -77,7 +83,7 @@ export default async function AdminUsersPage() {
       <h1 className="mb-5 text-xl font-bold tracking-tight">User Stats</h1>
 
       {/* Summary cards */}
-      <div className="mb-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="mb-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
         <StatCard
           icon={<Users className="size-5" />}
           label="Total Users"
@@ -103,6 +109,12 @@ export default async function AdminUsersPage() {
           value={verifiedSellers}
           sublabel="campus email verified"
           color="green"
+        />
+        <StatCard
+          icon={<Globe className="size-5" />}
+          label="Has Phone"
+          value={phoneUsers}
+          sublabel={`${totalUsers > 0 ? Math.round((phoneUsers / totalUsers) * 100) : 0}%`}
         />
       </div>
 
@@ -132,6 +144,12 @@ export default async function AdminUsersPage() {
                   Verified
                 </span>
               </th>
+              <th className="px-4 py-2.5 text-right font-medium">
+                <span className="inline-flex items-center gap-1">
+                  <span className="size-2 rounded-full bg-purple-500" />
+                  Phone
+                </span>
+              </th>
               <th className="px-4 py-2.5 text-right font-medium">Verify?</th>
             </tr>
           </thead>
@@ -154,6 +172,9 @@ export default async function AdminUsersPage() {
                 <td className="px-4 py-2.5 text-right tabular-nums text-green-600 dark:text-green-400">
                   {c.verified}
                 </td>
+                <td className="px-4 py-2.5 text-right tabular-nums text-purple-600 dark:text-purple-400">
+                  {c.phone}
+                </td>
                 <td className="px-4 py-2.5 text-right">
                   <span
                     className={`inline-block rounded-full px-2 py-0.5 text-xs font-medium ${
@@ -175,7 +196,7 @@ export default async function AdminUsersPage() {
                 <td className="px-4 py-2.5 text-right tabular-nums">
                   {noCampusUsers}
                 </td>
-                <td className="px-4 py-2.5 text-right" colSpan={4}>
+                <td className="px-4 py-2.5 text-right" colSpan={5}>
                   <span className="text-xs text-muted-foreground">—</span>
                 </td>
               </tr>

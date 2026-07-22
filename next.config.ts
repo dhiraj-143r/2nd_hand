@@ -6,7 +6,7 @@ import type { NextConfig } from "next";
  * (Next.js inline runtime needs nonces — revisit at deploy).
  */
 const securityHeaders = [
-  // Never render CampusKart inside someone else's iframe (clickjacking).
+  // Never render FARZii inside someone else's iframe (clickjacking).
   { key: "X-Frame-Options", value: "DENY" },
   // Browsers must respect our Content-Type, not sniff their own.
   { key: "X-Content-Type-Options", value: "nosniff" },

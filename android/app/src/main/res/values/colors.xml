@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- CampusKart brand colors -->
+    <color name="colorPrimary">#22c55e</color>      <!-- Green-500: primary brand -->
+    <color name="colorPrimaryDark">#16a34a</color>   <!-- Green-600: status bar -->
+    <color name="colorAccent">#22c55e</color>        <!-- Green-500: accent/FAB -->
+    <color name="splash_background">#09090b</color>  <!-- Zinc-950: splash + dark bg -->
+</resources>

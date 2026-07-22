@@ -14,6 +14,8 @@
  * back-compat, but reviews have been removed so it is no longer created.
  */
 import { db } from "@/lib/db";
+import { sendPushToUser } from "@/lib/push";
+import { sendWhatsApp } from "@/lib/whatsapp";
 
 /** Seller gets notified when someone saves their listing (never on unsave). */
 export async function notifyItemFavorited(
@@ -23,6 +25,15 @@ export async function notifyItemFavorited(
   await db.notification.create({
     data: { userId: sellerId, type: "ITEM_FAVORITED", payload },
   });
+
+  // Push notification — best effort
+  sendPushToUser(sellerId, {
+    title: `❤️ ${payload.byName} saved your listing`,
+    body: payload.itemTitle,
+    data: { type: "ITEM_FAVORITED", itemId: payload.itemId },
+  }).catch((err) =>
+    console.error(`[notifications] push failed for ITEM_FAVORITED:`, err)
+  );
 }
 
 /**
@@ -53,6 +64,40 @@ export async function notifyNewMessage(
   await db.notification.create({
     data: { userId: recipientId, type: "NEW_MESSAGE", payload },
   });
+
+  // Push notification — always fire for new messages
+  sendPushToUser(recipientId, {
+    title: `💬 ${payload.fromName}`,
+    body: `New message about "${payload.itemTitle}"`,
+    data: {
+      type: "NEW_MESSAGE",
+      conversationId: payload.conversationId,
+      itemId: payload.itemId,
+    },
+  }).catch((err) =>
+    console.error(`[notifications] push failed for NEW_MESSAGE:`, err)
+  );
+
+  const recipient = await db.user.findUnique({
+    where: { id: recipientId },
+    select: { phone: true, whatsappOptIn: true, campus: { select: { whatsappMessageAlerts: true } } },
+  });
+
+  if (
+    recipient?.phone &&
+    recipient.whatsappOptIn &&
+    (recipient.campus === null || recipient.campus.whatsappMessageAlerts)
+  ) {
+    const appUrl = process.env.NEXT_PUBLIC_APP_URL ?? "http://localhost:3000";
+    await sendWhatsApp({
+      to: recipient.phone,
+      body: `💬 You have a new message on FARZii from ${payload.fromName} regarding ${payload.itemTitle}!\n${appUrl}/chats`,
+      templateName: "new_message_alert",
+      templateParams: [payload.fromName, payload.itemTitle],
+    }).catch((err) =>
+      console.error(`[notifications] whatsapp send failed for ${recipientId}:`, err)
+    );
+  }
 }
 
 /**

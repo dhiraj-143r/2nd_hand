@@ -300,9 +300,6 @@ function SignupFlow() {
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const [formError, setFormError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
-  const [otpEmail, setOtpEmail] = useState<string | null>(
-    verifyParam && verifyParam.includes("@") ? verifyParam.toLowerCase() : null
-  );
 
   // Load the campus picker options. Preselect when only one campus exists.
   useEffect(() => {
@@ -350,7 +347,7 @@ function SignupFlow() {
       const body = (await res.json()) as ApiEnvelope;
 
       if (body.success) {
-        setOtpEmail(email.trim().toLowerCase());
+        window.location.assign("/profile");
         return;
       }
       if (body.error?.fields) {
@@ -366,9 +363,7 @@ function SignupFlow() {
     }
   }
 
-  if (otpEmail) {
-    return <OtpStep email={otpEmail} />;
-  }
+  // OtpStep removed for immediate login
 
   return (
     <Card>

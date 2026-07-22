@@ -200,7 +200,7 @@ function LoginForm() {
         </form>
 
         <p className="mt-4 text-center text-sm text-muted-foreground">
-          New to CampusKart?{" "}
+          New to FARZii?{" "}
           <Link href="/signup" className="font-medium text-primary hover:underline">
             Create an account
           </Link>

@@ -1,5 +1,5 @@
 /**
- * Email domain allowlist. CampusKart is students-only: signups must come
+ * Email domain allowlist. FARZii is students-only: signups must come
  * from a college-issued address (ALLOWED_EMAIL_DOMAINS, comma-separated).
  */
 

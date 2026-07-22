@@ -23,7 +23,7 @@ type SearchFormProps = {
  */
 export function SearchForm({
   defaultValue,
-  placeholder = "Search books, cycles, electronics…",
+  placeholder = "Search everything except attendance….🥲",
   focusOnMount = false,
   className,
   inputClassName,

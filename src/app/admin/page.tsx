@@ -1,22 +1,28 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import {
+  ArrowLeft,
   BarChart3,
+  Bell,
   Building2,
   ChevronRight,
+  Download,
   HardDrive,
   Megaphone,
   MessageSquareHeart,
   MessagesSquare,
   ShieldCheck,
+  Smartphone,
   TrendingUp,
   Users,
   type LucideIcon,
 } from "lucide-react";
 
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import { getCurrentUser, isAdmin } from "@/lib/auth/session";
 import { db } from "@/lib/db";
+import { PdfDownloadButton } from "@/components/admin/pdf-download-button";
 
 export const metadata = { title: "Admin" };
 
@@ -34,13 +40,15 @@ export default async function AdminPage() {
   // invisible, not just protected.
   if (!isAdmin(await getCurrentUser())) notFound();
 
-  const [openReports, openChatReports, campusCount, newFeedback, totalUsers] =
+  const [openReports, openChatReports, campusCount, newFeedback, totalUsers, pushDevices, appDownloads] =
     await Promise.all([
       db.report.count({ where: { status: "OPEN" } }),
       db.conversationReport.count({ where: { status: "OPEN" } }),
       db.campus.count(),
       db.feedback.count({ where: { readAt: null } }),
       db.user.count(),
+      db.pushToken.count(),
+      db.appDownload.count(),
     ]);
 
   const tiles: Tile[] = [
@@ -56,6 +64,12 @@ export default async function AdminPage() {
       description: "Total users, Google vs email signups, per-campus breakdown.",
       icon: Users,
       badge: `${totalUsers}`,
+    },
+    {
+      href: "/admin/users/directory",
+      title: "User Directory",
+      description: "Searchable, paginated directory of all users with activity stats.",
+      icon: Users,
     },
     {
       href: "/admin/moderation",
@@ -93,6 +107,13 @@ export default async function AdminPage() {
       icon: Megaphone,
     },
     {
+      href: "/admin/notifications",
+      title: "Push Notifications",
+      description: "Device registrations, delivery stats, and notification history.",
+      icon: Bell,
+      badge: `${pushDevices} devices`,
+    },
+    {
       href: "/admin/storage",
       title: "Storage",
       description: "Total image storage used, object count and provider.",
@@ -104,13 +125,33 @@ export default async function AdminPage() {
       description: "Google Analytics — visitors, page views, traffic sources.",
       icon: BarChart3,
     },
+    {
+      href: "/admin/app-analytics",
+      title: "App Analytics",
+      description: "APK downloads, device registrations, campus adoption.",
+      icon: Smartphone,
+      badge: `${appDownloads} downloads`,
+    },
   ];
 
   return (
-    <div className="mx-auto w-full max-w-3xl px-4 py-6 md:px-6">
-      <div className="mb-5 flex items-center gap-2">
-        <ShieldCheck aria-hidden className="size-5 text-primary" />
-        <h1 className="text-xl font-bold tracking-tight">Admin</h1>
+    <div id="admin-root-dashboard" className="mx-auto w-full max-w-3xl px-4 py-6 md:px-6 bg-background">
+      <Button
+        variant="ghost"
+        size="sm"
+        className="-ml-4 mb-4 text-muted-foreground"
+        render={<Link href="/profile" />}
+        data-html2canvas-ignore="true"
+      >
+        <ArrowLeft aria-hidden className="mr-2 size-4" />
+        Back to profile
+      </Button>
+      <div className="mb-5 flex items-center justify-between">
+        <div className="flex items-center gap-2">
+          <ShieldCheck aria-hidden className="size-5 text-primary" />
+          <h1 className="text-xl font-bold tracking-tight">Admin</h1>
+        </div>
+        <PdfDownloadButton targetId="admin-root-dashboard" filename="Admin_Dashboard.pdf" />
       </div>
 
       <ul className="space-y-3">

@@ -40,7 +40,7 @@ export async function POST(req: Request, { params }: RouteContext) {
           userId: feedback.userId,
           type: "SYSTEM",
           payload: {
-            title: "CampusKart replied to your feedback",
+            title: "FARZii replied to your feedback",
             body: parsed.data.message,
           },
         },

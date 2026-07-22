@@ -7,7 +7,7 @@ import { CampusVerification } from "@/components/sell/campus-verification";
 import { db } from "@/lib/db";
 
 export const metadata: Metadata = {
-  title: "Sell an item · CampusKart",
+  title: "Sell an item · FARZii",
   description: "List something for sale to students on your campus.",
 };
 

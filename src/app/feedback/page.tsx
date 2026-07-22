@@ -4,7 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
-import { ImagePlus, MessageSquareHeart, X } from "lucide-react";
+import { ImagePlus, MessageSquareHeart, X, ArrowLeft } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import {
@@ -78,6 +78,10 @@ export default function FeedbackPage() {
 
   return (
     <div className="mx-auto w-full max-w-lg px-4 py-8 md:px-6">
+      <Link href="/profile" className="mb-4 inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground">
+        <ArrowLeft aria-hidden className="size-4" />
+        Profile
+      </Link>
       <Card>
         <CardHeader>
           <div className="flex items-center gap-2">
@@ -86,7 +90,7 @@ export default function FeedbackPage() {
           </div>
           <CardDescription>
             Got a suggestion or found a bug? Tell us — it goes straight to the
-            team and helps us make CampusKart better for you.
+            team and helps us make FARZii better for you.
           </CardDescription>
         </CardHeader>
         <CardContent>

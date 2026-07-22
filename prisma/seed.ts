@@ -1,5 +1,5 @@
 /**
- * CampusKart seed script
+ * FARZii seed script
  * ----------------------
  * Deterministic (no faker), idempotent (full wipe first), fast (createMany +
  * a single bcrypt hash reused for every user).
@@ -54,7 +54,7 @@ interface SeedUser {
 const HOSTELS = ["Hostel A", "Hostel B", "Hostel C", "Hostel D", "Hostel E", "Hostel F", "Hostel G", "Hostel H"];
 
 const USERS: SeedUser[] = [
-  { id: "usr_admin", email: "admin@svyasa-sas.edu.in", name: "Aditya Nair", hostel: null, bio: "CampusKart moderation team. Report anything fishy and we will look into it.", role: Role.ADMIN },
+  { id: "usr_admin", email: "admin@svyasa-sas.edu.in", name: "Aditya Nair", hostel: null, bio: "FARZii moderation team. Report anything fishy and we will look into it.", role: Role.ADMIN },
   { id: "usr_rohan", email: "rohan.sharma@svyasa-sas.edu.in", name: "Rohan Sharma", hostel: "Hostel A", bio: "Final year Mech. Selling off everything before placement season ends.", role: Role.USER },
   { id: "usr_priya", email: "priya.patel@svyasa-sas.edu.in", name: "Priya Patel", hostel: "Hostel B", bio: "3rd year CSE. Books hoarder turned minimalist.", role: Role.USER },
   { id: "usr_arjun", email: "arjun.mehta@svyasa-sas.edu.in", name: "Arjun Mehta", hostel: "Hostel C", bio: "EEE senior. Fair prices, no timepass please.", role: Role.USER },
@@ -265,7 +265,7 @@ const THREADS: SeedThread[] = [
 // ---------- main ----------
 
 async function main() {
-  console.log("CampusKart seed starting...");
+  console.log("FARZii seed starting...");
 
   // 1. Wipe everything, children before parents (FK-safe order).
   console.log("Wiping existing data...");
@@ -532,7 +532,7 @@ async function main() {
     {
       userId: USERS[13].id,
       type: NotificationType.SYSTEM,
-      payload: { title: "Welcome to CampusKart!", message: "Complete your profile and add your hostel so buyers can find you for pickups." },
+      payload: { title: "Welcome to FARZii!", message: "Complete your profile and add your hostel so buyers can find you for pickups." },
       readAt: daysAgo(20, 5),
       createdAt: daysAgo(21, 0),
     },

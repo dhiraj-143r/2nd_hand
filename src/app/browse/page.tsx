@@ -18,8 +18,8 @@ import {
   searchArgsFromState,
 } from "@/components/browse/constants";
 import { countItems, searchItems } from "@/lib/items-query";
-import { getCurrentUser } from "@/lib/auth/session";
-import { resolveVisibleCampusIds } from "@/lib/campus";
+import { getCurrentUser, isAdmin } from "@/lib/auth/session";
+import { listActiveCampuses, resolveVisibleCampusIds } from "@/lib/campus";
 
 export const metadata: Metadata = {
   title: "Browse",
@@ -64,7 +64,21 @@ export default async function BrowsePage({ searchParams }: BrowsePageProps) {
     (Array.isArray(raw.focus) ? raw.focus[0] : raw.focus) === "search";
 
   const viewer = await getCurrentUser();
-  const viewerCampusIds = await resolveVisibleCampusIds(viewer?.campusId);
+  const isViewerAdmin = isAdmin(viewer);
+
+  let viewerCampusIds = await resolveVisibleCampusIds(viewer?.campusId);
+  if (isViewerAdmin) {
+    if (state.campus === "all") {
+      viewerCampusIds = null;
+    } else if (state.campus) {
+      viewerCampusIds = [state.campus];
+    } else {
+      viewerCampusIds = null; // Default to all if admin
+    }
+  }
+
+  const adminCampuses = isViewerAdmin ? await listActiveCampuses() : [];
+
   const args = { ...searchArgsFromState(state), viewerCampusIds };
 
   const [{ items, nextCursor }, total] = await Promise.all([
@@ -98,7 +112,7 @@ export default async function BrowsePage({ searchParams }: BrowsePageProps) {
         >
           <div className="sticky top-20 max-h-[calc(100dvh-6rem)] space-y-6 overflow-y-auto pb-8">
             <h2 className="text-sm font-semibold">Filters</h2>
-            <FiltersPanel state={state} />
+            <FiltersPanel state={state} adminCampuses={adminCampuses} />
           </div>
         </aside>
 
@@ -115,7 +129,7 @@ export default async function BrowsePage({ searchParams }: BrowsePageProps) {
             </div>
             <div className="flex items-center gap-2">
               <div className="md:hidden">
-                <FilterSheet state={state} />
+                <FilterSheet state={state} adminCampuses={adminCampuses} />
               </div>
               <SortSelect state={state} />
             </div>

@@ -102,6 +102,7 @@ export interface BrowseState {
   max?: number;
   conditions: Condition[];
   sort: ItemSort;
+  campus?: string;
 }
 
 type RawParams = Record<string, string | string[] | undefined>;
@@ -120,6 +121,7 @@ function parseRupees(value: string | undefined): number | undefined {
 export function parseBrowseState(raw: RawParams): BrowseState {
   const q = first(raw.q)?.trim() || undefined;
   const category = categoryBySlug(first(raw.category))?.slug;
+  const campus = first(raw.campus);
 
   let min = parseRupees(first(raw.min));
   let max = parseRupees(first(raw.max));
@@ -134,7 +136,7 @@ export function parseBrowseState(raw: RawParams): BrowseState {
   const sort: ItemSort =
     rawSort === "price_asc" || rawSort === "price_desc" ? rawSort : "newest";
 
-  return { q, category, min, max, conditions, sort };
+  return { q, category, min, max, conditions, sort, campus };
 }
 
 /** Build the query string (with leading "?" or "" when empty) for a state. */
@@ -144,6 +146,7 @@ export function browseQueryString(state: BrowseState): string {
   if (state.category) params.set("category", state.category);
   if (state.min != null) params.set("min", String(state.min));
   if (state.max != null) params.set("max", String(state.max));
+  if (state.campus) params.set("campus", state.campus);
   if (state.conditions.length > 0) params.set("condition", state.conditions.join(","));
   if (state.sort !== "newest") params.set("sort", state.sort);
   const qs = params.toString();
@@ -171,6 +174,7 @@ export function searchArgsFromState(state: BrowseState): SearchItemsParams {
 export function activeFilterCount(state: BrowseState): number {
   let count = 0;
   if (state.category) count += 1;
+  if (state.campus) count += 1;
   if (state.min != null || state.max != null) count += 1;
   count += state.conditions.length;
   return count;

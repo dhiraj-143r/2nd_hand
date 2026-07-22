@@ -1,4 +1,4 @@
-# CampusKart — AWS Deployment Runbook (50,000-user spec)
+# FARZii — AWS Deployment Runbook (50,000-user spec)
 
 This is the click-by-click plan for Phase 10. Region: **ap-south-1 (Mumbai)** — closest to S-VYASA. Everything here is covered by AWS credits (~$400–700/mo at scale).
 
@@ -10,7 +10,7 @@ For each service you create in the AWS Console, you send me the endpoint/ID it g
 | 1 | **IAM** | Create a deploy user + an ECS task role (I give exact policies) | Confirm created |
 | 2 | **RDS PostgreSQL** | Launch `db.m5.large`, Multi-AZ, 200GB gp3, private subnet | Endpoint + password |
 | 3 | **ElastiCache Redis** | `cache.t3.medium`, same VPC | Primary endpoint |
-| 4 | **S3** | Bucket `campuskart-uploads-*`, block public access (CloudFront reads it) | Bucket name |
+| 4 | **S3** | Bucket `farzii-uploads-*`, block public access (CloudFront reads it) | Bucket name |
 | 5 | **CloudFront** | Distribution in front of the S3 bucket | Distribution domain |
 | 6 | **SES** | Verify sender domain/email, request production access (leaves sandbox) | Verified from-address |
 | 7 | **ACM + Route 53** | SSL cert for your domain, hosted zone | Domain name |
@@ -45,7 +45,7 @@ For each service you create in the AWS Console, you send me the endpoint/ID it g
 - ALB target group health check path: **`/api/health`** (returns 200 when the app can reach the DB, 503 otherwise). Interval 30s, healthy threshold 2.
 
 ## Creating your admin account (do this once, after first deploy)
-1. Open the live site and **sign up normally** with `2102508740@svyasa-sas.edu.in`, choosing S-VYASA and setting a STRONG CampusKart password (not your email password).
+1. Open the live site and **sign up normally** with `2102508740@svyasa-sas.edu.in`, choosing S-VYASA and setting a STRONG FARZii password (not your email password).
 2. Complete the email OTP.
 3. Promote that account to admin — run against the production DB (one-off ECS task or bastion):
    ```
@@ -64,7 +64,7 @@ Attach this to the **task role** (not the execution role) so the app can use S3 
       "Sid": "S3Uploads",
       "Effect": "Allow",
       "Action": ["s3:PutObject", "s3:GetObject", "s3:DeleteObject"],
-      "Resource": "arn:aws:s3:::campuskart-uploads-<suffix>/*"
+      "Resource": "arn:aws:s3:::farzii-uploads-<suffix>/*"
     },
     {
       "Sid": "SESSend",

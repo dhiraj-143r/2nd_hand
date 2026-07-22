@@ -18,9 +18,10 @@ import type { Category, Prisma } from "@prisma/client";
 
 import { db } from "@/lib/db";
 import { sendGenericEmail } from "@/lib/email";
+import { sendPushToUsers } from "@/lib/push";
 import { sendWhatsApp } from "@/lib/whatsapp";
 
-export type BroadcastChannel = "INAPP" | "WHATSAPP" | "EMAIL";
+export type BroadcastChannel = "INAPP" | "WHATSAPP" | "EMAIL" | "PUSH";
 
 export interface SendBroadcastInput {
   /** A specific campus id, or "ALL" for every campus. */
@@ -43,8 +44,10 @@ export interface BroadcastResult {
   whatsapp: number;
   /** Emails the provider accepted (of those attempted). */
   email: number;
+  /** Push notifications delivered to devices. */
+  push: number;
   /** Users eligible per channel before the fan-out cap. */
-  eligible: { whatsapp: number; email: number };
+  eligible: { whatsapp: number; email: number; push: number };
 }
 
 /** Hard ceiling on external (WhatsApp / email) fan-out per broadcast. */
@@ -102,12 +105,14 @@ export async function sendBroadcast(
     inapp: 0,
     whatsapp: 0,
     email: 0,
-    eligible: { whatsapp: 0, email: 0 },
+    push: 0,
+    eligible: { whatsapp: 0, email: 0, push: 0 },
   };
 
   const wantInapp = channels.includes("INAPP");
   const wantWhatsapp = channels.includes("WHATSAPP");
   const wantEmail = channels.includes("EMAIL");
+  const wantPush = channels.includes("PUSH");
 
   // --- In-app: a single bulk insert, transactional but non-fatal. ---
   if (wantInapp && recipients.length > 0) {
@@ -148,12 +153,53 @@ export async function sendBroadcast(
     );
   }
 
+  // --- Push: send FCM to all users with registered devices, best-effort. ---
+  if (wantPush && recipients.length > 0) {
+    const userIds = recipients.map((u) => u.id);
+    // Count how many users actually have push tokens
+    const tokenCount = await db.pushToken.count({
+      where: { userId: { in: userIds } },
+    });
+    result.eligible.push = tokenCount;
+    try {
+      result.push = await sendPushToUsers(userIds, {
+        title,
+        body,
+        data: { type: "BROADCAST", url: "/notifications" },
+      });
+    } catch (err) {
+      console.error("[broadcast] push send failed:", err);
+    }
+  }
+
   console.info(
     `[broadcast] actor=${actorId} campus=${campusId} cats=${
       categories.join(",") || "*"
     } channels=${channels.join(",")} recipients=${result.recipients} ` +
-      `inapp=${result.inapp} whatsapp=${result.whatsapp} email=${result.email}`
+      `inapp=${result.inapp} whatsapp=${result.whatsapp} email=${result.email} push=${result.push}`
   );
+
+  // --- Audit log: record this broadcast for the admin history page. ---
+  try {
+    await db.notificationLog.create({
+      data: {
+        sentById: actorId,
+        title,
+        body,
+        targetCampusId: campusId,
+        targetCategories: categories,
+        channels,
+        recipientCount: result.recipients,
+        deliveredInapp: result.inapp,
+        deliveredPush: result.push,
+        deliveredWhatsapp: result.whatsapp,
+        deliveredEmail: result.email,
+        status: "SENT",
+      },
+    });
+  } catch (err) {
+    console.error("[broadcast] failed to create audit log:", err);
+  }
 
   return result;
 }

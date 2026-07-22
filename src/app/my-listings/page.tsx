@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { Plus } from "lucide-react";
+import { Plus, ArrowLeft } from "lucide-react";
 
 import { db } from "@/lib/db";
 import { getCurrentUser } from "@/lib/auth/session";
@@ -9,8 +9,8 @@ import { Button } from "@/components/ui/button";
 import { ListingsTabs, type MyListing } from "./listings-tabs";
 
 export const metadata: Metadata = {
-  title: "My listings · CampusKart",
-  description: "Manage everything you're selling on CampusKart.",
+  title: "My listings · FARZii",
+  description: "Manage everything you're selling on FARZii.",
 };
 
 export default async function MyListingsPage() {
@@ -45,8 +45,12 @@ export default async function MyListingsPage() {
 
   return (
     <div className="mx-auto w-full max-w-2xl px-4 py-6">
-      <header className="mb-5 flex items-center justify-between gap-3">
+      <header className="mb-5 flex items-start justify-between gap-3">
         <div>
+          <Link href="/profile" className="mb-2 inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground">
+            <ArrowLeft aria-hidden className="size-4" />
+            Profile
+          </Link>
           <h1 className="text-xl font-bold text-foreground">My listings</h1>
           <p className="mt-0.5 text-sm text-muted-foreground">
             Manage what you&apos;re selling

@@ -37,6 +37,8 @@ const patchSchema = z
     active: z.boolean().optional(),
     visibleCampusIds: z.array(z.string().min(1)).max(50).optional(),
     requireVerificationToSell: z.boolean().optional(),
+    whatsappNewItemAlerts: z.boolean().optional(),
+    whatsappMessageAlerts: z.boolean().optional(),
   })
   .refine((v) => Object.keys(v).length > 0, {
     message: "Provide at least one field to update",
@@ -64,12 +66,20 @@ export async function PATCH(req: Request, { params }: RouteContext) {
       active?: boolean;
       visibleCampusIds?: string[];
       requireVerificationToSell?: boolean;
+      whatsappNewItemAlerts?: boolean;
+      whatsappMessageAlerts?: boolean;
     } = {};
 
     if (parsed.data.name !== undefined) data.name = parsed.data.name;
     if (parsed.data.active !== undefined) data.active = parsed.data.active;
     if (parsed.data.requireVerificationToSell !== undefined) {
       data.requireVerificationToSell = parsed.data.requireVerificationToSell;
+    }
+    if (parsed.data.whatsappNewItemAlerts !== undefined) {
+      data.whatsappNewItemAlerts = parsed.data.whatsappNewItemAlerts;
+    }
+    if (parsed.data.whatsappMessageAlerts !== undefined) {
+      data.whatsappMessageAlerts = parsed.data.whatsappMessageAlerts;
     }
     if (parsed.data.emailDomains !== undefined) {
       data.emailDomains = Array.from(new Set(parsed.data.emailDomains));
@@ -107,6 +117,8 @@ export async function PATCH(req: Request, { params }: RouteContext) {
         active: true,
         visibleCampusIds: true,
         requireVerificationToSell: true,
+        whatsappNewItemAlerts: true,
+        whatsappMessageAlerts: true,
       },
     });
 

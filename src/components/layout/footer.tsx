@@ -40,12 +40,12 @@ export function Footer() {
         </nav>
 
         <div className="space-y-3 lg:text-right">
-          <p className="text-sm font-semibold">CampusKart</p>
+          <p className="text-sm font-semibold">FARZii</p>
           <p className="text-sm text-muted-foreground">
             Made for students, by students.
           </p>
           <p className="text-xs text-muted-foreground/80">
-            © {new Date().getFullYear()} CampusKart
+            © {new Date().getFullYear()} FARZii
           </p>
         </div>
       </div>

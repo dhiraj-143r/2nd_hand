@@ -3,7 +3,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { MessagesSquare } from "lucide-react";
+import { MessagesSquare, ArrowLeft } from "lucide-react";
 
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
@@ -144,9 +144,13 @@ export function ConversationList({
 
   return (
     <nav aria-label="Conversations">
-      <h1 className="px-4 pt-4 pb-2 text-lg font-bold tracking-tight lg:pt-3">
-        Chats
-      </h1>
+      <div className="flex items-center gap-2 px-4 pt-4 pb-2 lg:pt-3">
+        <Link href="/profile" className="-ml-1 inline-flex shrink-0 items-center justify-center rounded-md p-1.5 text-muted-foreground hover:bg-muted/50 hover:text-foreground">
+          <ArrowLeft aria-hidden className="size-5" />
+          <span className="sr-only">Profile</span>
+        </Link>
+        <h1 className="text-lg font-bold tracking-tight">Chats</h1>
+      </div>
       <ul className="divide-y divide-border/60">
         {threads.map((thread) => (
           <ThreadRow

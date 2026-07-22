@@ -49,3 +49,11 @@ next-env.d.ts
 # dev provider logs
 .dev-mail.log
 .dev-whatsapp.log
+
+# Capacitor / Android
+/android/app/build/
+/android/.gradle/
+/android/build/
+/android/capacitor-cordova-android-plugins/build/
+*.apk.old
+*.apk.bak

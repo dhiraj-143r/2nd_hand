@@ -1,9 +1,11 @@
 import { z } from "zod";
 import { db } from "@/lib/db";
+import { NextResponse } from "next/server";
 import { badRequest, fail, handleRouteError, ok, parseBody, tooManyRequests } from "@/lib/api";
 import { hashPassword } from "@/lib/auth/password";
-import { createVerificationOtp } from "@/lib/auth/tokens";
-import { sendOtpEmail } from "@/lib/email";
+import { signAccessToken, signRefreshToken } from "@/lib/auth/jwt";
+import { persistRefreshToken } from "@/lib/auth/tokens";
+import { setAuthCookies } from "@/lib/auth/cookies";
 import { clientIp, signupLimiter } from "@/lib/rate-limit";
 import { phoneSchema } from "@/lib/validators/phone";
 
@@ -78,17 +80,20 @@ export async function POST(req: Request) {
         phone: phone ?? null,
         // Giving a number at signup is an explicit opt-in to alerts.
         whatsappOptIn: Boolean(phone),
+        emailVerified: true, // Bypass OTP verify
       },
-      select: { id: true, email: true },
+      select: { id: true, email: true, role: true, campusId: true },
     });
 
-    const code = await createVerificationOtp(user.id);
-    await sendOtpEmail(user.email, code);
+    const [accessToken, refreshToken] = await Promise.all([
+      signAccessToken({ sub: user.id, role: user.role, campusId: user.campusId }),
+      signRefreshToken(user.id, user.campusId),
+    ]);
+    await persistRefreshToken(user.id, refreshToken);
 
-    // Deliberately NOT logged in until the email is verified via OTP.
-    return ok({
-      message: "Account created. We emailed a 6-digit code — check your inbox.",
-    });
+    const res = NextResponse.json({ success: true, data: { message: "Account created." } });
+    setAuthCookies(res, { accessToken, refreshToken });
+    return res;
   } catch (err) {
     return handleRouteError(err);
   }

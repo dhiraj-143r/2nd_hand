@@ -1,0 +1,12 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "com.farzii.app",
+      "sha256_cert_fingerprints": [
+        "EF:00:8C:40:70:23:08:F4:D3:62:EF:4D:82:05:20:D9:2D:78:88:8A:27:3D:58:B1:1E:A0:B8:FD:4C:3E:AB:17"
+      ]
+    }
+  }
+]

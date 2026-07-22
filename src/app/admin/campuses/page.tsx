@@ -21,6 +21,8 @@ export default async function AdminCampusesPage() {
       active: true,
       visibleCampusIds: true,
       requireVerificationToSell: true,
+      whatsappNewItemAlerts: true,
+      whatsappMessageAlerts: true,
       users: {
         where: { campusRoleTitle: { not: null } },
         select: {
@@ -41,6 +43,8 @@ export default async function AdminCampusesPage() {
     active: c.active,
     visibleCampusIds: c.visibleCampusIds,
     requireVerificationToSell: c.requireVerificationToSell,
+    whatsappNewItemAlerts: c.whatsappNewItemAlerts,
+    whatsappMessageAlerts: c.whatsappMessageAlerts,
     userCount: c._count.users,
     itemCount: c._count.items,
     representatives: c.users.map((u) => ({

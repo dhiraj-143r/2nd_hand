@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- CampusKart adaptive icon foreground: a shopping cart with "K" monogram.
+     Renders in CampusKart green (#22c55e) on the dark background.
+     108x108dp canvas with 72dp safe zone (centered). -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+
+    <!-- Shopping cart body -->
+    <path
+        android:fillColor="#22c55e"
+        android:pathData="M30,38 L36,38 L44,62 L72,62 L78,42 L40,42 L40,46 L73,46 L69,58 L46,58 L38,34 L30,34 Z" />
+
+    <!-- Cart wheel left -->
+    <path
+        android:fillColor="#22c55e"
+        android:pathData="M48,68 m-3.5,0 a3.5,3.5 0 1,1 7,0 a3.5,3.5 0 1,1 -7,0" />
+
+    <!-- Cart wheel right -->
+    <path
+        android:fillColor="#22c55e"
+        android:pathData="M66,68 m-3.5,0 a3.5,3.5 0 1,1 7,0 a3.5,3.5 0 1,1 -7,0" />
+
+    <!-- "K" monogram inside the cart -->
+    <path
+        android:fillColor="#ffffff"
+        android:pathData="M50,47 L50,57 L53,57 L53,53 L55,51.5 L58,57 L61.5,57 L57,50 L61,47 L57,47 L53,51 L53,47 Z" />
+
+</vector>

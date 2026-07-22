@@ -21,6 +21,9 @@ export interface WhatsAppMessage {
   /** E.164, e.g. +919876543210 */
   to: string;
   body: string;
+  templateName?: "new_item_alert" | "new_message_alert";
+  templateParams?: string[];
+  templateButtonUrlParam?: string; // Added to end of URL in dynamic button
 }
 
 async function sendViaConsole(msg: WhatsAppMessage): Promise<void> {
@@ -53,14 +56,74 @@ async function sendViaTwilio(msg: WhatsAppMessage): Promise<void> {
   });
 }
 
+async function sendViaMeta(msg: WhatsAppMessage): Promise<void> {
+  const token = process.env.WHATSAPP_ACCESS_TOKEN;
+  const phoneId = process.env.WHATSAPP_PHONE_NUMBER_ID;
+  if (!token || !phoneId) throw new Error("Meta credentials not configured");
+  if (!msg.templateName) throw new Error("Meta requires templateName");
+
+  const components: any[] = [];
+  
+  if (msg.templateParams && msg.templateParams.length > 0) {
+    components.push({
+      type: "body",
+      parameters: msg.templateParams.map((text) => ({ type: "text", text })),
+    });
+  }
+
+  if (msg.templateButtonUrlParam) {
+    components.push({
+      type: "button",
+      sub_type: "url",
+      index: "0",
+      parameters: [{ type: "text", text: msg.templateButtonUrlParam }],
+    });
+  }
+
+  const payload = {
+    messaging_product: "whatsapp",
+    to: msg.to.replace(/^\+/, ""), // Meta wants no + prefix
+    type: "template",
+    template: {
+      name: msg.templateName,
+      language: { code: "en_US" },
+      components,
+    },
+  };
+
+  const res = await fetch(`https://graph.facebook.com/v19.0/${phoneId}/messages`, {
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${token}`,
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify(payload),
+  });
+
+  const json = await res.json().catch(() => null);
+  if (!res.ok) {
+    throw new Error(json?.error?.message || "Meta API error");
+  }
+}
+
 export async function sendWhatsApp(msg: WhatsAppMessage): Promise<void> {
   switch (provider) {
     case "console":
       return sendViaConsole(msg);
     case "twilio":
       return sendViaTwilio(msg);
-    // Meta WhatsApp Cloud API remains an alternative if you get an approved
-    // Business sender later (graph.facebook.com messages endpoint).
+    case "meta":
+      try {
+        await sendViaMeta(msg);
+      } catch (err) {
+        console.error("[whatsapp:meta] Failed, falling back to Twilio:", err);
+        try {
+          await sendViaTwilio(msg);
+        } catch (twilioErr) {
+          console.error("[whatsapp:twilio] Fallback failed:", twilioErr);
+        }
+      }
+      return;
     default:
       console.warn(
         `[whatsapp] provider "${provider}" not implemented — dropping message to ${msg.to}`
