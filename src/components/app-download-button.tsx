@@ -8,6 +8,8 @@ import { Button } from "@/components/ui/button";
  * Smart APK download button:
  *  - Hidden when already running inside the native Capacitor app
  *  - Shows on mobile browsers and desktop (users might want to share)
+ *  - Links directly to the static APK file (most reliable approach)
+ *  - Fires a background tracking request on click
  */
 export function AppDownloadButton() {
   const [visible, setVisible] = useState(false);
@@ -21,12 +23,17 @@ export function AppDownloadButton() {
 
   if (!visible) return null;
 
+  const handleClick = () => {
+    // Fire-and-forget tracking request
+    fetch("/api/download", { method: "POST" }).catch(() => {});
+  };
+
   return (
     <Button
       variant="secondary"
       size="lg"
       className="h-11 px-6 text-base"
-      render={<a href="/api/download" />}
+      render={<a href="/farzii.apk" download="farzii.apk" onClick={handleClick} />}
     >
       <Download className="mr-2 size-4" />
       Android App

@@ -1,11 +1,8 @@
 /**
- * GET /api/download — tracked APK download.
+ * POST /api/download — log an APK download event.
  *
- * Logs the download event (IP, user agent, referrer, optional userId)
- * then redirects to the static APK file so the browser handles the
- * download natively. This is more reliable than streaming via readFile
- * because it works across all deployment environments (Docker, serverless,
- * CDN, etc.) without filesystem path issues.
+ * The button links directly to the static /farzii.apk file and fires
+ * this POST in the background for analytics tracking only.
  */
 import { NextResponse } from "next/server";
 
@@ -13,9 +10,7 @@ import { db } from "@/lib/db";
 import { verifyAccessToken } from "@/lib/auth/jwt";
 import { ACCESS_COOKIE } from "@/lib/auth/cookies";
 
-const APK_PATH = "/farzii.apk";
-
-export async function GET(req: Request) {
+export async function POST(req: Request) {
   // Try to identify the user (non-blocking — guests can download too)
   let userId: string | null = null;
   try {
@@ -30,10 +25,9 @@ export async function GET(req: Request) {
       if (payload) userId = payload.sub;
     }
   } catch {
-    // Non-fatal — log the download without user info
+    // Non-fatal
   }
 
-  // Extract tracking info
   const ip =
     req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ??
     req.headers.get("x-real-ip") ??
@@ -41,17 +35,14 @@ export async function GET(req: Request) {
   const userAgent = req.headers.get("user-agent") ?? null;
   const referrer = req.headers.get("referer") ?? null;
 
-  // Log the download (fire-and-forget — don't block the redirect)
   db.appDownload
-    .create({
-      data: { ip, userAgent, referrer, userId },
-    })
+    .create({ data: { ip, userAgent, referrer, userId } })
     .catch((err) => console.error("[download] Failed to log:", err));
 
-  // Build absolute URL to the static APK in /public
-  const url = new URL(req.url);
-  const apkUrl = `${url.protocol}//${url.host}${APK_PATH}`;
+  return NextResponse.json({ ok: true });
+}
 
-  // Redirect to the static file — the browser downloads it natively
-  return NextResponse.redirect(apkUrl, 302);
+// Keep GET as a simple redirect fallback in case someone hits /api/download directly
+export async function GET() {
+  return NextResponse.redirect("/farzii.apk", 302);
 }
