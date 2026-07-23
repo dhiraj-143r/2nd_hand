@@ -26,7 +26,7 @@ export function AppDownloadButton() {
       variant="secondary"
       size="lg"
       className="h-11 px-6 text-base"
-      render={<a href="/api/download" download />}
+      render={<a href="/api/download" />}
     >
       <Download className="mr-2 size-4" />
       Android App

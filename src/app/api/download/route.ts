@@ -2,15 +2,18 @@
  * GET /api/download — tracked APK download.
  *
  * Logs the download event (IP, user agent, referrer, optional userId)
- * then serves the APK file with appropriate headers.
+ * then redirects to the static APK file so the browser handles the
+ * download natively. This is more reliable than streaming via readFile
+ * because it works across all deployment environments (Docker, serverless,
+ * CDN, etc.) without filesystem path issues.
  */
 import { NextResponse } from "next/server";
-import { readFile } from "fs/promises";
-import path from "path";
 
 import { db } from "@/lib/db";
 import { verifyAccessToken } from "@/lib/auth/jwt";
 import { ACCESS_COOKIE } from "@/lib/auth/cookies";
+
+const APK_PATH = "/farzii.apk";
 
 export async function GET(req: Request) {
   // Try to identify the user (non-blocking — guests can download too)
@@ -38,30 +41,17 @@ export async function GET(req: Request) {
   const userAgent = req.headers.get("user-agent") ?? null;
   const referrer = req.headers.get("referer") ?? null;
 
-  // Log the download (fire-and-forget — don't block the file delivery)
+  // Log the download (fire-and-forget — don't block the redirect)
   db.appDownload
     .create({
       data: { ip, userAgent, referrer, userId },
     })
     .catch((err) => console.error("[download] Failed to log:", err));
 
-  // Serve the APK
-  const apkPath = path.join(process.cwd(), "public", "farzii.apk");
-  try {
-    const buffer = await readFile(apkPath);
-    return new NextResponse(buffer, {
-      status: 200,
-      headers: {
-        "Content-Type": "application/vnd.android.package-archive",
-        "Content-Disposition": 'attachment; filename="farzii.apk"',
-        "Content-Length": String(buffer.length),
-        "Cache-Control": "no-cache",
-      },
-    });
-  } catch {
-    return NextResponse.json(
-      { success: false, error: { code: "NOT_FOUND", message: "APK not found" } },
-      { status: 404 }
-    );
-  }
+  // Build absolute URL to the static APK in /public
+  const url = new URL(req.url);
+  const apkUrl = `${url.protocol}//${url.host}${APK_PATH}`;
+
+  // Redirect to the static file — the browser downloads it natively
+  return NextResponse.redirect(apkUrl, 302);
 }
