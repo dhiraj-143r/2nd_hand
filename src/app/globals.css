@@ -159,3 +159,24 @@
     display: none;
   }
 }
+
+/* Premium skeleton shimmer — diagonal light sweep */
+@keyframes shimmer {
+  0% {
+    background-position: -200% 0;
+  }
+  100% {
+    background-position: 200% 0;
+  }
+}
+
+[data-slot="skeleton"] {
+  animation: shimmer 1.8s ease-in-out infinite;
+  background: linear-gradient(
+    110deg,
+    var(--muted) 30%,
+    color-mix(in oklch, var(--muted) 60%, var(--background)) 50%,
+    var(--muted) 70%
+  );
+  background-size: 200% 100%;
+}

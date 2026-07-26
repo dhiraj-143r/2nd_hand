@@ -11,6 +11,7 @@ import {
   Megaphone,
   MessageSquareHeart,
   MessagesSquare,
+  Palette,
   ShieldCheck,
   Smartphone,
   TrendingUp,
@@ -131,6 +132,12 @@ export default async function AdminPage() {
       description: "APK downloads, device registrations, campus adoption.",
       icon: Smartphone,
       badge: `${appDownloads} downloads`,
+    },
+    {
+      href: "/admin/marketing",
+      title: "Marketing",
+      description: "Splash screen, announcements, deals, greetings and activity toasts.",
+      icon: Palette,
     },
   ];
 

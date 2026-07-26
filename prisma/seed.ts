@@ -269,6 +269,12 @@ async function main() {
 
   // 1. Wipe everything, children before parents (FK-safe order).
   console.log("Wiping existing data...");
+  // Marketing models
+  await prisma.greetingTemplate.deleteMany();
+  await prisma.dealOfDay.deleteMany();
+  await prisma.announcement.deleteMany();
+  await prisma.siteConfig.deleteMany();
+  // Core models
   await prisma.notification.deleteMany();
   await prisma.report.deleteMany();
   await prisma.review.deleteMany();
@@ -564,8 +570,179 @@ async function main() {
     },
   });
 
-  // 10. Summary.
-  const [users, items, itemImages, favorites, conversations, messages, reviews, notifications, reports, refreshTokens, verificationTokens] =
+  // 10. Marketing seed data — splash screen, announcements, deals, greetings, toasts.
+  console.log("Seeding marketing features...");
+
+  // 10a. SiteConfig — splash screen + activity toasts + greetings master config
+  await prisma.siteConfig.create({
+    data: {
+      id: "global",
+      // Splash screen
+      splashEnabled: true,
+      splashLogoUrl: null, // uses default FARZii logo
+      splashTagline: "Buy. Sell. Repeat.",
+      splashBgColor: "#09090b",
+      splashAccentColor: "#22c55e",
+      splashDurationMs: 2200,
+      splashAnimation: "typewriter",
+      // Activity toasts
+      activityToastsEnabled: true,
+      activityToastTypes: ["new_listing", "item_sold", "signup"],
+      activityToastInterval: 12,
+      activityToastMax: 8,
+      // Greetings
+      greetingEnabled: true,
+      // Category icons
+      categoryAnimEnabled: true,
+      categoryAnimStyle: "bounce",
+      categoryColors: {
+        books: "#3b82f6",
+        electronics: "#8b5cf6",
+        cycle: "#10b981",
+        furniture: "#f59e0b",
+        kitchen: "#ef4444",
+        sports: "#06b6d4",
+        apparel: "#ec4899",
+        stationery: "#f97316",
+        other: "#6b7280",
+      },
+      // Theme toggle
+      themeToggleAnimated: true,
+      themeToggleStyle: "spin",
+      defaultTheme: "system",
+      themeToggleVisible: true,
+      // Skeleton shimmer
+      shimmerEnabled: true,
+      shimmerSpeed: "normal",
+      shimmerStyle: "sweep",
+    },
+  });
+
+  // 10b. Announcements — 3 sample announcements
+  await prisma.announcement.createMany({
+    data: [
+      {
+        id: "ann_semester_sale",
+        text: "🎉 Semester-end clearance — 45 items sold this week! List yours before everyone leaves.",
+        emoji: "🎉",
+        linkUrl: "/sell",
+        linkLabel: "List now →",
+        bgColor: "#16a34a",
+        textColor: "#ffffff",
+        campusId: null,
+        priority: 10,
+        active: true,
+        startsAt: daysAgo(1),
+        expiresAt: addDays(NOW, 7),
+      },
+      {
+        id: "ann_electronics",
+        text: "📱 New: Electronics category is 🔥 this week — 12 new gadgets listed in 24 hours!",
+        emoji: "📱",
+        linkUrl: "/browse?category=ELECTRONICS",
+        linkLabel: "Browse →",
+        bgColor: "#2563eb",
+        textColor: "#ffffff",
+        campusId: null,
+        priority: 5,
+        active: true,
+        startsAt: daysAgo(0),
+        expiresAt: addDays(NOW, 3),
+      },
+      {
+        id: "ann_weekend",
+        text: "🚲 Weekend pickup hours: Sat-Sun 10am–6pm at Main Gate. Happy trading!",
+        emoji: "🚲",
+        linkUrl: null,
+        linkLabel: null,
+        bgColor: "#7c3aed",
+        textColor: "#ffffff",
+        campusId: null,
+        priority: 3,
+        active: true,
+        startsAt: daysAgo(2),
+        expiresAt: null,
+      },
+    ],
+  });
+
+  // 10c. Deal of the Day — feature the Yamaha guitar (itm_044)
+  await prisma.dealOfDay.create({
+    data: {
+      id: "deal_guitar",
+      itemId: "itm_044", // Yamaha F310 acoustic guitar — ₹5,500
+      badgeText: "🔥 DEAL OF THE DAY",
+      glowColor: "#f59e0b",
+      expiresAt: addDays(NOW, 1), // 24 hours from now
+      active: true,
+      campusId: null,
+    },
+  });
+
+  // 10d. Greeting templates — 6 time slots with friendly Indian campus vibes
+  await prisma.greetingTemplate.createMany({
+    data: [
+      {
+        id: "greet_morning",
+        timeSlot: "morning",
+        text: "Good morning, {{name}}! ☀️",
+        subtext: "{{count}} fresh items listed since yesterday. Grab them before class!",
+        emoji: "☀️",
+        active: true,
+        priority: 10,
+      },
+      {
+        id: "greet_afternoon",
+        timeSlot: "afternoon",
+        text: "Hey {{name}}, lunch break browsing? 🍽️",
+        subtext: "{{count}} new listings today — perfect timing to find a deal.",
+        emoji: "🍽️",
+        active: true,
+        priority: 10,
+      },
+      {
+        id: "greet_evening",
+        timeSlot: "evening",
+        text: "Evening browse, {{name}}? 🌙",
+        subtext: "{{count}} items added today. Post-class shopping = best shopping.",
+        emoji: "🌙",
+        active: true,
+        priority: 10,
+      },
+      {
+        id: "greet_night",
+        timeSlot: "night",
+        text: "Night owl mode, {{name}}? 🦉",
+        subtext: "Late-night scrollers always find the best deals. {{count}} new today.",
+        emoji: "🦉",
+        active: true,
+        priority: 10,
+      },
+      {
+        id: "greet_return",
+        timeSlot: "return",
+        text: "Welcome back, {{name}}! 👋",
+        subtext: "You missed {{count}} new listings since your last visit.",
+        emoji: "👋",
+        active: true,
+        priority: 5,
+      },
+      {
+        id: "greet_post_purchase",
+        timeSlot: "post_purchase",
+        text: "Great deal, {{name}}! 🎉",
+        subtext: "Now that you've got the knack — list something you don't need?",
+        emoji: "🎉",
+        active: true,
+        priority: 5,
+      },
+    ],
+  });
+
+  console.log("Marketing seed complete: splash config, 3 announcements, 1 deal, 6 greetings.");
+
+  // 11. Summary.
+  const [users, items, itemImages, favorites, conversations, messages, reviews, notifications, reports, refreshTokens, verificationTokens, siteConfigs, announcements, dealsOfDay, greetingTemplates] =
     await Promise.all([
       prisma.user.count(),
       prisma.item.count(),
@@ -578,6 +755,10 @@ async function main() {
       prisma.report.count(),
       prisma.refreshToken.count(),
       prisma.verificationToken.count(),
+      prisma.siteConfig.count(),
+      prisma.announcement.count(),
+      prisma.dealOfDay.count(),
+      prisma.greetingTemplate.count(),
     ]);
 
   const byStatus = await prisma.item.groupBy({ by: ["status"], _count: true });
@@ -595,9 +776,15 @@ async function main() {
     Report: reports,
     RefreshToken: refreshTokens,
     VerificationToken: verificationTokens,
+    "── Marketing ──": "──",
+    SiteConfig: siteConfigs,
+    Announcement: announcements,
+    DealOfDay: dealsOfDay,
+    GreetingTemplate: greetingTemplates,
   });
   console.log("Item status breakdown:", byStatus.map((s) => `${s.status}=${s._count}`).join(", "));
   console.log('\nAll users share the password "Password123!" (admin: admin@svyasa-sas.edu.in)');
+  console.log("Marketing: 3 announcements, 1 deal of the day (Yamaha guitar), 6 greeting templates.");
 }
 
 main()

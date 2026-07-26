@@ -199,6 +199,7 @@ model Item {
   conversations Conversation[]
   reviews       Review[]
   reports       Report[]
+  dealOfDay     DealOfDay[]
 
   @@index([status, category, createdAt(sort: Desc)])
   @@index([status, price])
@@ -375,10 +376,89 @@ model NotificationLog {
 }
 
 model SiteConfig {
-  id             String   @id @default("global")
-  splashVideoUrl String?
-  heroVideoUrl   String?
-  updatedAt      DateTime @updatedAt
+  id                  String   @id @default("global")
+  splashVideoUrl      String?
+  heroVideoUrl        String?
+  // ── Splash screen admin controls ──
+  splashEnabled       Boolean  @default(true)
+  splashLogoUrl       String?  // custom logo override (falls back to /logo.png)
+  splashTagline       String   @default("Buy. Sell. Repeat.")
+  splashBgColor       String   @default("#09090b")
+  splashAccentColor   String   @default("#22c55e")
+  splashDurationMs    Int      @default(2000)
+  splashAnimation     String   @default("typewriter") // "typewriter" | "fade" | "bounce"
+  // ── Live activity toast controls ──
+  activityToastsEnabled  Boolean  @default(true)
+  activityToastTypes     String[] @default(["new_listing", "item_sold", "signup"])
+  activityToastInterval  Int      @default(15) // seconds between toasts
+  activityToastMax       Int      @default(10) // max toasts per session
+  // ── Greeting controls ──
+  greetingEnabled     Boolean  @default(true)
+  // ── Category Icons controls ──
+  categoryAnimEnabled  Boolean  @default(true)
+  categoryAnimStyle    String   @default("bounce") // "bounce" | "pulse" | "none"
+  categoryColors       Json?    // JSON object: { "books": "#3b82f6", ... }
+  // ── Theme Toggle controls ──
+  themeToggleAnimated  Boolean  @default(true)
+  themeToggleStyle     String   @default("spin") // "spin" | "flip" | "fade"
+  defaultTheme         String   @default("system") // "light" | "dark" | "system"
+  themeToggleVisible   Boolean  @default(true)
+  // ── Skeleton Shimmer controls ──
+  shimmerEnabled       Boolean  @default(true)
+  shimmerSpeed         String   @default("normal") // "slow" | "normal" | "fast"
+  shimmerStyle         String   @default("sweep") // "sweep" | "pulse" | "wave"
+  updatedAt           DateTime @updatedAt
+}
+
+// ── Marquee Announcements (admin-managed scrolling ticker) ──
+model Announcement {
+  id          String    @id @default(cuid())
+  text        String    // The scrolling text content
+  emoji       String?   // Optional leading emoji
+  linkUrl     String?   // Optional click destination
+  linkLabel   String?   // Optional CTA text (e.g. "Shop now →")
+  bgColor     String    @default("#16a34a")
+  textColor   String    @default("#ffffff")
+  campusId    String?   // null = all campuses
+  priority    Int       @default(0)
+  active      Boolean   @default(true)
+  startsAt    DateTime  @default(now())
+  expiresAt   DateTime? // null = never expires
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  @@index([active, startsAt, expiresAt])
+}
+
+// ── Deal of the Day (admin-picked featured item) ──
+model DealOfDay {
+  id          String   @id @default(cuid())
+  itemId      String
+  item        Item     @relation(fields: [itemId], references: [id], onDelete: Cascade)
+  badgeText   String   @default("🔥 HOT DEAL")
+  glowColor   String   @default("#f59e0b")
+  expiresAt   DateTime
+  active      Boolean  @default(true)
+  campusId    String?  // null = all campuses
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@index([active, expiresAt])
+}
+
+// ── Greeting Templates (time-aware personalized hero text) ──
+model GreetingTemplate {
+  id          String   @id @default(cuid())
+  timeSlot    String   // "morning" | "afternoon" | "evening" | "night" | "return" | "post_purchase"
+  text        String   // e.g. "Good morning, {{name}}! ☀️"
+  subtext     String?  // e.g. "Check what's new on campus"
+  emoji       String?
+  active      Boolean  @default(true)
+  priority    Int      @default(0)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@index([timeSlot, active])
 }
 
 /// Tracks each APK download for admin analytics.

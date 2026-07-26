@@ -9,6 +9,9 @@ import { getCurrentUser } from "@/lib/auth/session";
 import { resolveVisibleCampusIds } from "@/lib/campus";
 import { searchItems, type ItemSummary } from "@/lib/items-query";
 import { AppDownloadButton } from "@/components/app-download-button";
+import { DealOfDay } from "@/components/marketing/deal-of-day";
+import { PersonalizedGreeting } from "@/components/marketing/personalized-greeting";
+import { ActivityToasts } from "@/components/marketing/activity-toasts";
 
 function Hero() {
   return (
@@ -30,17 +33,7 @@ function Hero() {
 
       <div className="mx-auto flex w-full max-w-6xl flex-col items-center gap-6 px-4 py-8 text-center md:gap-8 md:px-6 md:py-14">
 
-        <h1 className="max-w-2xl text-4xl font-bold tracking-tight text-balance md:text-6xl">
-          Your campus.{" "}
-          <span className="text-primary">Your marketplace.</span>
-        </h1>
-
-        <p className="max-w-xl text-base font-medium tracking-wide text-pretty text-foreground/90 md:text-lg">
-          Find what you need. Sell what you don&apos;t.
-        </p>
-        <p className="max-w-xl text-sm italic tracking-wide text-muted-foreground md:text-base">
-          No shipping. No strangers. Just your buddies.
-        </p>
+        <PersonalizedGreeting />
 
         <div className="flex w-full max-w-sm flex-col gap-3 sm:w-auto sm:max-w-none sm:flex-row">
           <Button
@@ -67,6 +60,19 @@ function Hero() {
 
 
 function CategoryRow() {
+  // Unique accent colors per category for the icon background
+  const categoryColors: Record<string, string> = {
+    books: "#3b82f6",       // blue
+    electronics: "#8b5cf6", // violet
+    cycle: "#10b981",       // emerald
+    furniture: "#f59e0b",   // amber
+    kitchen: "#ef4444",     // red
+    sports: "#06b6d4",      // cyan
+    apparel: "#ec4899",     // pink
+    stationery: "#f97316",  // orange
+    other: "#6b7280",       // gray
+  };
+
   return (
     <section
       aria-label="Browse by category"
@@ -75,19 +81,49 @@ function CategoryRow() {
       <ul className="scrollbar-none -mx-4 flex snap-x gap-2.5 overflow-x-auto px-4 pb-1 md:mx-0 md:flex-wrap md:overflow-visible md:px-0">
         {CATEGORIES.map((category) => {
           const Icon = category.icon;
+          const color = categoryColors[category.slug] ?? "#22c55e";
           return (
             <li key={category.slug} className="snap-start">
               <Link
                 href={`/browse?category=${category.slug}`}
-                className="flex shrink-0 items-center gap-2 rounded-full border border-border bg-card px-4 py-2 text-sm font-medium whitespace-nowrap shadow-xs outline-none transition-colors hover:border-primary/40 hover:bg-accent hover:text-accent-foreground focus-visible:ring-3 focus-visible:ring-ring/50 active:bg-accent"
+                className="group/cat flex shrink-0 items-center gap-2.5 rounded-full border border-border bg-card px-4 py-2 text-sm font-medium whitespace-nowrap shadow-xs outline-none transition-all duration-300 hover:-translate-y-0.5 hover:border-primary/40 hover:bg-accent hover:shadow-md focus-visible:ring-3 focus-visible:ring-ring/50 active:scale-95"
               >
-                <Icon aria-hidden className="size-4 text-primary" />
-                {category.label}
+                <span
+                  className="flex size-7 items-center justify-center rounded-full transition-all duration-300 group-hover/cat:scale-110 group-hover/cat:shadow-lg"
+                  style={{
+                    backgroundColor: `${color}15`,
+                    boxShadow: `0 0 0 0 ${color}00`,
+                  }}
+                >
+                  <Icon
+                    aria-hidden
+                    className="size-4 transition-all duration-300 group-hover/cat:animate-bounce-icon"
+                    style={{ color }}
+                  />
+                </span>
+                <span className="transition-colors group-hover/cat:text-foreground">
+                  {category.label}
+                </span>
               </Link>
             </li>
           );
         })}
       </ul>
+
+      <style>{`
+        @keyframes bounce-icon {
+          0%, 100% { transform: translateY(0) rotate(0deg); }
+          25% { transform: translateY(-3px) rotate(-5deg); }
+          50% { transform: translateY(-5px) rotate(0deg); }
+          75% { transform: translateY(-3px) rotate(5deg); }
+        }
+        .group-hover\\/cat\\:animate-bounce-icon {
+          animation: none;
+        }
+        .group\\/cat:hover .group-hover\\/cat\\:animate-bounce-icon {
+          animation: bounce-icon 0.5s ease-in-out;
+        }
+      `}</style>
     </section>
   );
 }
@@ -147,7 +183,9 @@ export default async function Home() {
     <>
       <Hero />
       <CategoryRow />
+      <DealOfDay campusId={viewer?.campusId} />
       <FreshSection items={items} />
+      <ActivityToasts />
     </>
   );
 }

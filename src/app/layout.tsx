@@ -9,6 +9,8 @@ import { Navbar } from "@/components/layout/navbar";
 import { ThemeProvider } from "@/components/theme-provider";
 import { CapacitorListener } from "@/components/capacitor-listener";
 import { PushRegistration } from "@/components/push-registration";
+import { SplashScreen } from "@/components/marketing/splash-screen";
+import { AnnouncementBar } from "@/components/marketing/announcement-bar";
 
 const geistSans = Geist({
   variable: "--font-sans",
@@ -63,13 +65,15 @@ export default function RootLayout({
       <body className="flex min-h-full flex-col">
         <ThemeProvider
           attribute="class"
-          defaultTheme="system"
+          defaultTheme="dark"
           enableSystem
           disableTransitionOnChange
         >
           <CapacitorListener />
           <PushRegistration />
+          <SplashScreen />
           <Navbar />
+          <AnnouncementBar />
           <main className="flex flex-1 flex-col pb-20 md:pb-0">{children}</main>
           <Footer />
           <BottomNav />
