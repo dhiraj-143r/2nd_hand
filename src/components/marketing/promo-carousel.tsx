@@ -95,6 +95,18 @@ export function PromoCarousel({
     }
   }, [current, slides]);
 
+  // Auto-open fullscreen on first load (splash screen behavior)
+  const autoFullscreenRef = useRef(false);
+  useEffect(() => {
+    if (autoFullscreenRef.current || slides.length === 0) return;
+    autoFullscreenRef.current = true;
+    // Auto-show the first slide with fullscreen enabled
+    const firstFs = slides.find((s) => s.allowFullscreen);
+    if (firstFs) {
+      setFullscreenSlide(firstFs);
+    }
+  }, [slides]);
+
   // Auto-advance with per-slide duration
   const resetTimer = useCallback(() => {
     if (timerRef.current) clearTimeout(timerRef.current);

@@ -16,6 +16,7 @@ import {
   Maximize2,
   ChevronDown,
   ChevronUp,
+  Save,
 } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
@@ -41,14 +42,44 @@ interface MediaEntry {
   targetAudience: string;
 }
 
-function formatDate(d: string | null) {
+// ── Timezone helpers (IST = UTC+5:30) ──
+// Convert UTC ISO string → "YYYY-MM-DDTHH:mm" in IST for datetime-local input
+function utcToISTLocal(iso: string | null): string {
+  if (!iso) return "";
+  const d = new Date(iso);
+  // IST offset: +5:30 = +330 min
+  const istMs = d.getTime() + 330 * 60 * 1000;
+  const ist = new Date(istMs);
+  const yyyy = ist.getUTCFullYear();
+  const mm = String(ist.getUTCMonth() + 1).padStart(2, "0");
+  const dd = String(ist.getUTCDate()).padStart(2, "0");
+  const hh = String(ist.getUTCHours()).padStart(2, "0");
+  const min = String(ist.getUTCMinutes()).padStart(2, "0");
+  return `${yyyy}-${mm}-${dd}T${hh}:${min}`;
+}
+
+// Convert "YYYY-MM-DDTHH:mm" in IST → UTC ISO string for API
+function istLocalToUTC(localVal: string): string {
+  if (!localVal) return "";
+  // Parse as IST: subtract 5:30 from the local value to get UTC
+  const [datePart, timePart] = localVal.split("T");
+  const [y, m, d] = datePart.split("-").map(Number);
+  const [h, min] = timePart.split(":").map(Number);
+  // Build a UTC date by treating input as IST (UTC+5:30)
+  const utcDate = new Date(Date.UTC(y, m - 1, d, h - 5, min - 30));
+  return utcDate.toISOString();
+}
+
+function formatDateIST(d: string | null) {
   if (!d) return "Never";
-  return new Date(d).toLocaleDateString("en-IN", {
+  const date = new Date(d);
+  return date.toLocaleDateString("en-IN", {
     day: "numeric",
     month: "short",
     year: "numeric",
     hour: "2-digit",
     minute: "2-digit",
+    timeZone: "Asia/Kolkata",
   });
 }
 
@@ -72,6 +103,104 @@ function StatusBadge({ entry }: { entry: MediaEntry }) {
     return <span className="rounded-full bg-amber-500/10 px-2 py-0.5 text-[10px] font-medium text-amber-400">Scheduled</span>;
   }
   return <span className="rounded-full bg-emerald-500/10 px-2 py-0.5 text-[10px] font-medium text-emerald-400">Live</span>;
+}
+
+// ── Expanded Settings Sub-component (controlled inputs, save button) ──
+function ExpandedSettings({
+  entry,
+  onSave,
+  onToggle,
+}: {
+  entry: MediaEntry;
+  onSave: (id: string, updates: Record<string, unknown>) => Promise<void>;
+  onToggle: (id: string, field: string, value: boolean | string) => void;
+}) {
+  const [startsAt, setStartsAt] = useState(utcToISTLocal(entry.startsAt));
+  const [expiresAt, setExpiresAt] = useState(utcToISTLocal(entry.expiresAt));
+  const [maxViews, setMaxViews] = useState(entry.maxViewsPerUser);
+  const [duration, setDuration] = useState(entry.displayDurationMs);
+  const [saving, setSaving] = useState(false);
+  const [saved, setSaved] = useState(false);
+
+  async function handleSave() {
+    setSaving(true);
+    const updates: Record<string, unknown> = {
+      maxViewsPerUser: maxViews,
+      displayDurationMs: duration,
+    };
+    if (startsAt) updates.startsAt = istLocalToUTC(startsAt);
+    if (expiresAt) {
+      updates.expiresAt = istLocalToUTC(expiresAt);
+    } else {
+      updates.expiresAt = null;
+    }
+    await onSave(entry.id, updates);
+    setSaving(false);
+    setSaved(true);
+    setTimeout(() => setSaved(false), 2000);
+  }
+
+  return (
+    <div className="border-t border-border/50 bg-muted/10 p-4 space-y-3">
+      <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Campaign Settings <span className="normal-case font-normal">(IST — Indian Standard Time)</span></p>
+
+      {/* Schedule */}
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+        <div className="space-y-1">
+          <Label className="text-xs flex items-center gap-1"><Clock className="size-3" /> Starts At (IST)</Label>
+          <Input type="datetime-local" value={startsAt} onChange={(e) => setStartsAt(e.target.value)} />
+          <p className="text-[10px] text-muted-foreground">Leave empty = starts immediately</p>
+        </div>
+        <div className="space-y-1">
+          <Label className="text-xs flex items-center gap-1"><Clock className="size-3" /> Expires At (IST)</Label>
+          <Input type="datetime-local" value={expiresAt} onChange={(e) => setExpiresAt(e.target.value)} />
+          <p className="text-[10px] text-muted-foreground">Clear and save to make it never expire</p>
+        </div>
+      </div>
+
+      {/* View limit + duration */}
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+        <div className="space-y-1">
+          <Label className="text-xs flex items-center gap-1"><Eye className="size-3" /> Max Views Per User</Label>
+          <Input type="number" min={0} max={100} value={maxViews} onChange={(e) => setMaxViews(Number(e.target.value))} />
+          <p className="text-[10px] text-muted-foreground">0 = unlimited</p>
+        </div>
+        <div className="space-y-1">
+          <Label className="text-xs flex items-center gap-1"><Clock className="size-3" /> Slide Duration (ms)</Label>
+          <Input type="number" min={1000} max={30000} step={500} value={duration} onChange={(e) => setDuration(Number(e.target.value))} />
+          <p className="text-[10px] text-muted-foreground">{(duration / 1000).toFixed(1)} seconds</p>
+        </div>
+      </div>
+
+      {/* Audience + fullscreen */}
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+        <div className="space-y-1">
+          <Label className="text-xs flex items-center gap-1"><Users className="size-3" /> Target Audience</Label>
+          <div className="flex flex-wrap gap-1.5">
+            {[{ v: "all", l: "Everyone" }, { v: "logged_in", l: "Logged in" }, { v: "logged_out", l: "Visitors" }].map((a) => (
+              <button key={a.v} type="button" onClick={() => onToggle(entry.id, "targetAudience", a.v)}
+                className={`rounded-full border px-2.5 py-0.5 text-[11px] font-medium transition-colors ${entry.targetAudience === a.v ? "border-primary bg-primary text-primary-foreground" : "border-border text-muted-foreground hover:bg-muted"}`}>
+                {a.l}
+              </button>
+            ))}
+          </div>
+        </div>
+        <div className="space-y-1">
+          <Label className="text-xs flex items-center gap-1"><Maximize2 className="size-3" /> Fullscreen</Label>
+          <div className="flex items-center gap-2">
+            <Switch checked={entry.allowFullscreen} onCheckedChange={(v) => onToggle(entry.id, "allowFullscreen", v)} />
+            <span className="text-xs text-muted-foreground">{entry.allowFullscreen ? "Enabled" : "Disabled"}</span>
+          </div>
+        </div>
+      </div>
+
+      {/* Save button */}
+      <Button size="sm" onClick={handleSave} disabled={saving} variant={saved ? "outline" : "default"}>
+        <Save aria-hidden className="size-3.5" />
+        {saving ? "Saving…" : saved ? "✓ Saved" : "Save Changes"}
+      </Button>
+    </div>
+  );
 }
 
 export function MediaConfigForm({ initial }: { initial: MediaEntry[] }) {
@@ -149,8 +278,8 @@ export function MediaConfigForm({ initial }: { initial: MediaEntry[] }) {
         displayDurationMs: newDuration,
         targetAudience: newAudience,
       };
-      if (newStartsAt) body.startsAt = new Date(newStartsAt).toISOString();
-      if (newExpiresAt) body.expiresAt = new Date(newExpiresAt).toISOString();
+      if (newStartsAt) body.startsAt = istLocalToUTC(newStartsAt);
+      if (newExpiresAt) body.expiresAt = istLocalToUTC(newExpiresAt);
 
       const res = await fetch("/api/admin/marketing/media", {
         method: "POST",
@@ -161,7 +290,6 @@ export function MediaConfigForm({ initial }: { initial: MediaEntry[] }) {
       if (!res.ok || !json.success) { setError(json.error?.message ?? "Failed to add"); return; }
 
       setEntries((prev) => [...prev, json.data.media]);
-      // Reset form
       setNewTitle(""); setNewMediaUrl(""); setNewLinkUrl(""); setNewLinkLabel("");
       setNewStartsAt(""); setNewExpiresAt(""); setNewMaxViews(0); setNewDuration(5000);
       setNewAudience("all"); setNewFullscreen(true); setPreviewFile(null);
@@ -290,17 +418,17 @@ export function MediaConfigForm({ initial }: { initial: MediaEntry[] }) {
 
         {/* ── Campaign Controls ── */}
         <div className="rounded-lg border border-border/50 bg-muted/20 p-3 space-y-3">
-          <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Campaign Settings</p>
+          <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Campaign Settings <span className="normal-case font-normal">(IST — Indian Standard Time)</span></p>
 
           {/* Schedule */}
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <div className="space-y-1.5">
-              <Label htmlFor="new-starts" className="flex items-center gap-1.5"><Clock className="size-3" /> Starts At</Label>
+              <Label htmlFor="new-starts" className="flex items-center gap-1.5"><Clock className="size-3" /> Starts At (IST)</Label>
               <Input id="new-starts" type="datetime-local" value={newStartsAt} onChange={(e) => setNewStartsAt(e.target.value)} />
               <p className="text-[10px] text-muted-foreground">Leave empty = starts immediately</p>
             </div>
             <div className="space-y-1.5">
-              <Label htmlFor="new-expires" className="flex items-center gap-1.5"><Clock className="size-3" /> Expires At</Label>
+              <Label htmlFor="new-expires" className="flex items-center gap-1.5"><Clock className="size-3" /> Expires At (IST)</Label>
               <Input id="new-expires" type="datetime-local" value={newExpiresAt} onChange={(e) => setNewExpiresAt(e.target.value)} />
               <p className="text-[10px] text-muted-foreground">Leave empty = never expires</p>
             </div>
@@ -394,7 +522,7 @@ export function MediaConfigForm({ initial }: { initial: MediaEntry[] }) {
                       {entry.linkUrl && <span className="flex items-center gap-1"><ExternalLink className="size-3" />linked</span>}
                       <span className="flex items-center gap-1"><Clock className="size-3" />{(entry.displayDurationMs / 1000).toFixed(1)}s</span>
                       {entry.maxViewsPerUser > 0 && <span className="flex items-center gap-1"><Eye className="size-3" />{entry.maxViewsPerUser}× max</span>}
-                      {entry.expiresAt && <span className="flex items-center gap-1">Expires: {formatDate(entry.expiresAt)}</span>}
+                      {entry.expiresAt && <span className="flex items-center gap-1">Expires: {formatDateIST(entry.expiresAt)}</span>}
                     </div>
                   </div>
 
@@ -412,62 +540,12 @@ export function MediaConfigForm({ initial }: { initial: MediaEntry[] }) {
 
                 {/* ── Expanded settings ── */}
                 {expandedId === entry.id && (
-                  <div className="border-t border-border/50 bg-muted/10 p-4 space-y-3">
-                    <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Campaign Settings</p>
-
-                    {/* Schedule */}
-                    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                      <div className="space-y-1">
-                        <Label className="text-xs flex items-center gap-1"><Clock className="size-3" /> Starts At</Label>
-                        <Input type="datetime-local" defaultValue={entry.startsAt ? new Date(entry.startsAt).toISOString().slice(0, 16) : ""}
-                          onBlur={(e) => { if (e.target.value) updateEntry(entry.id, { startsAt: new Date(e.target.value).toISOString() }); }} />
-                      </div>
-                      <div className="space-y-1">
-                        <Label className="text-xs flex items-center gap-1"><Clock className="size-3" /> Expires At</Label>
-                        <Input type="datetime-local" defaultValue={entry.expiresAt ? new Date(entry.expiresAt).toISOString().slice(0, 16) : ""}
-                          onBlur={(e) => updateEntry(entry.id, { expiresAt: e.target.value ? new Date(e.target.value).toISOString() : null })} />
-                        <p className="text-[10px] text-muted-foreground">Clear to make it never expire</p>
-                      </div>
-                    </div>
-
-                    {/* View limit + duration */}
-                    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                      <div className="space-y-1">
-                        <Label className="text-xs flex items-center gap-1"><Eye className="size-3" /> Max Views Per User</Label>
-                        <Input type="number" min={0} max={100} defaultValue={entry.maxViewsPerUser}
-                          onBlur={(e) => updateEntry(entry.id, { maxViewsPerUser: Number(e.target.value) })} />
-                        <p className="text-[10px] text-muted-foreground">0 = unlimited</p>
-                      </div>
-                      <div className="space-y-1">
-                        <Label className="text-xs flex items-center gap-1"><Clock className="size-3" /> Slide Duration (ms)</Label>
-                        <Input type="number" min={1000} max={30000} step={500} defaultValue={entry.displayDurationMs}
-                          onBlur={(e) => updateEntry(entry.id, { displayDurationMs: Number(e.target.value) })} />
-                        <p className="text-[10px] text-muted-foreground">{(entry.displayDurationMs / 1000).toFixed(1)} seconds</p>
-                      </div>
-                    </div>
-
-                    {/* Audience + fullscreen */}
-                    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                      <div className="space-y-1">
-                        <Label className="text-xs flex items-center gap-1"><Users className="size-3" /> Target Audience</Label>
-                        <div className="flex flex-wrap gap-1.5">
-                          {[{ v: "all", l: "Everyone" }, { v: "logged_in", l: "Logged in" }, { v: "logged_out", l: "Visitors" }].map((a) => (
-                            <button key={a.v} type="button" onClick={() => toggleField(entry.id, "targetAudience", a.v)}
-                              className={`rounded-full border px-2.5 py-0.5 text-[11px] font-medium transition-colors ${entry.targetAudience === a.v ? "border-primary bg-primary text-primary-foreground" : "border-border text-muted-foreground hover:bg-muted"}`}>
-                              {a.l}
-                            </button>
-                          ))}
-                        </div>
-                      </div>
-                      <div className="space-y-1">
-                        <Label className="text-xs flex items-center gap-1"><Maximize2 className="size-3" /> Fullscreen</Label>
-                        <div className="flex items-center gap-2">
-                          <Switch checked={entry.allowFullscreen} onCheckedChange={(v) => toggleField(entry.id, "allowFullscreen", v)} />
-                          <span className="text-xs text-muted-foreground">{entry.allowFullscreen ? "Enabled" : "Disabled"}</span>
-                        </div>
-                      </div>
-                    </div>
-                  </div>
+                  <ExpandedSettings
+                    key={entry.id + entry.startsAt + entry.expiresAt}
+                    entry={entry}
+                    onSave={updateEntry}
+                    onToggle={toggleField}
+                  />
                 )}
               </div>
             ))}
