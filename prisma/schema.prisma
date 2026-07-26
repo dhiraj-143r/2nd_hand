@@ -477,17 +477,29 @@ model AppDownload {
 
 // ── Marketing Media (admin-managed promo carousel) ──
 model MarketingMedia {
-  id          String   @id @default(cuid())
-  title       String           // Admin label (e.g. "Semester Sale Banner")
-  mediaUrl    String           // S3 URL to image or video
-  mediaType   String   @default("image") // "image" | "video"
-  linkUrl     String?          // Click-through destination
-  linkLabel   String?          // CTA text (e.g. "Shop Now →")
-  position    Int      @default(0)  // Display order (lower = first)
-  active      Boolean  @default(true)
-  campusId    String?          // null = all campuses
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
+  id              String    @id @default(cuid())
+  title           String              // Admin label (e.g. "Semester Sale Banner")
+  mediaUrl        String              // S3 URL to image or video
+  mediaType       String    @default("image") // "image" | "video"
+  linkUrl         String?             // Click-through destination
+  linkLabel       String?             // CTA text (e.g. "Shop Now →")
+  position        Int       @default(0)     // Display order (lower = first)
+  active          Boolean   @default(true)
+  allowFullscreen Boolean   @default(true)  // Tap to view fullscreen
+  // ── Scheduling ──
+  startsAt        DateTime  @default(now()) // When to start showing
+  expiresAt       DateTime?             // When to stop (null = never)
+  // ── View limits ──
+  maxViewsPerUser Int       @default(0)  // 0 = unlimited; e.g. 3 = hide after 3 views
+  // ── Display timing ──
+  displayDurationMs Int     @default(5000) // How long this slide shows (ms)
+  // ── Audience targeting ──
+  targetAudience  String    @default("all") // "all" | "logged_in" | "logged_out"
+  // ── Targeting ──
+  campusId        String?             // null = all campuses
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
 
   @@index([active, position])
+  @@index([startsAt, expiresAt])
 }

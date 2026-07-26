@@ -183,7 +183,7 @@ export default async function Home() {
   return (
     <>
       <Hero />
-      <PromoCarousel campusId={viewer?.campusId} />
+      <PromoCarousel campusId={viewer?.campusId} isLoggedIn={!!viewer} />
       <CategoryRow />
       <DealOfDay campusId={viewer?.campusId} />
       <FreshSection items={items} />

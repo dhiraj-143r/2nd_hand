@@ -58,12 +58,25 @@ export default async function MediaAdminPage() {
         </div>
         <hr className="my-3 border-border/30" />
         <div>
+          <p className="mb-1 font-medium text-foreground">🎯 Campaign Controls</p>
+          <ul className="space-y-0.5 text-muted-foreground">
+            <li>• <span className="font-medium text-foreground">Starts At</span> — schedule a future launch date (e.g. semester start)</li>
+            <li>• <span className="font-medium text-foreground">Expires At</span> — auto-hide after a deadline (e.g. sale ends Jan 15)</li>
+            <li>• <span className="font-medium text-foreground">Max Views Per User</span> — limit how many times a user sees it (0 = unlimited)</li>
+            <li>• <span className="font-medium text-foreground">Slide Duration</span> — how long each slide shows before auto-advancing (1–30 sec)</li>
+            <li>• <span className="font-medium text-foreground">Target Audience</span> — show to Everyone, Logged-in users only, or Visitors only</li>
+            <li>• <span className="font-medium text-foreground">Fullscreen</span> — allow users to tap and expand the banner</li>
+          </ul>
+        </div>
+        <hr className="my-3 border-border/30" />
+        <div>
           <p className="mb-1 font-medium text-foreground">⏱️ Carousel Behavior</p>
           <ul className="space-y-0.5 text-muted-foreground">
-            <li>• Each slide displays for <span className="font-medium text-foreground">5 seconds</span> before auto-advancing</li>
+            <li>• Default slide duration is <span className="font-medium text-foreground">5 seconds</span> (customizable per slide)</li>
             <li>• Users can <span className="font-medium text-foreground">swipe left/right</span> on mobile to navigate</li>
             <li>• The <span className="font-medium text-foreground">× button</span> hides the carousel for the current session</li>
-            <li>• Carousel is <span className="font-medium text-foreground">hidden automatically</span> if no active media exists</li>
+            <li>• Carousel is <span className="font-medium text-foreground">hidden automatically</span> if no active/scheduled media exists</li>
+            <li>• Status badges: <span className="text-emerald-400 font-medium">Live</span>, <span className="text-amber-400 font-medium">Scheduled</span>, <span className="text-red-400 font-medium">Expired</span>, <span className="text-muted-foreground font-medium">Disabled</span></li>
           </ul>
         </div>
         <hr className="my-3 border-border/30" />
@@ -74,6 +87,7 @@ export default async function MediaAdminPage() {
             <li>• Keep important content centered — edges crop on narrow screens</li>
             <li>• Add a <span className="font-medium text-foreground">Link URL</span> to make banners clickable (e.g. <code className="rounded bg-muted px-1">/browse?category=books</code>)</li>
             <li>• For videos, paste the direct URL (S3/CDN link) instead of uploading</li>
+            <li>• Click the <span className="font-medium text-foreground">▼ chevron</span> on each item to edit campaign settings</li>
           </ul>
         </div>
       </div>
@@ -88,7 +102,13 @@ export default async function MediaAdminPage() {
           linkLabel: m.linkLabel,
           position: m.position,
           active: m.active,
+          allowFullscreen: m.allowFullscreen,
           campusId: m.campusId,
+          startsAt: m.startsAt.toISOString(),
+          expiresAt: m.expiresAt?.toISOString() ?? null,
+          maxViewsPerUser: m.maxViewsPerUser,
+          displayDurationMs: m.displayDurationMs,
+          targetAudience: m.targetAudience,
         }))}
       />
     </div>

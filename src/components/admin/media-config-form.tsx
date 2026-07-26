@@ -1,17 +1,21 @@
 "use client";
 
-import { useState, useCallback } from "react";
+import { useState } from "react";
 import {
-  Save,
   Trash2,
   Plus,
   GripVertical,
   Image as ImageIcon,
   Film,
-  Eye,
-  EyeOff,
   ExternalLink,
   Upload,
+  Eye,
+  EyeOff,
+  Clock,
+  Users,
+  Maximize2,
+  ChevronDown,
+  ChevronUp,
 } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
@@ -28,19 +32,55 @@ interface MediaEntry {
   linkLabel: string | null;
   position: number;
   active: boolean;
+  allowFullscreen: boolean;
   campusId: string | null;
+  startsAt: string;
+  expiresAt: string | null;
+  maxViewsPerUser: number;
+  displayDurationMs: number;
+  targetAudience: string;
 }
 
-export function MediaConfigForm({
-  initial,
-}: {
-  initial: MediaEntry[];
-}) {
+function formatDate(d: string | null) {
+  if (!d) return "Never";
+  return new Date(d).toLocaleDateString("en-IN", {
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+  });
+}
+
+function isExpired(entry: MediaEntry) {
+  if (!entry.expiresAt) return false;
+  return new Date(entry.expiresAt) < new Date();
+}
+
+function isScheduled(entry: MediaEntry) {
+  return new Date(entry.startsAt) > new Date();
+}
+
+function StatusBadge({ entry }: { entry: MediaEntry }) {
+  if (!entry.active) {
+    return <span className="rounded-full bg-muted px-2 py-0.5 text-[10px] font-medium text-muted-foreground">Disabled</span>;
+  }
+  if (isExpired(entry)) {
+    return <span className="rounded-full bg-red-500/10 px-2 py-0.5 text-[10px] font-medium text-red-400">Expired</span>;
+  }
+  if (isScheduled(entry)) {
+    return <span className="rounded-full bg-amber-500/10 px-2 py-0.5 text-[10px] font-medium text-amber-400">Scheduled</span>;
+  }
+  return <span className="rounded-full bg-emerald-500/10 px-2 py-0.5 text-[10px] font-medium text-emerald-400">Live</span>;
+}
+
+export function MediaConfigForm({ initial }: { initial: MediaEntry[] }) {
   const [entries, setEntries] = useState<MediaEntry[]>(initial);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [successMsg, setSuccessMsg] = useState<string | null>(null);
   const [uploading, setUploading] = useState(false);
+  const [expandedId, setExpandedId] = useState<string | null>(null);
 
   // New entry form state
   const [newTitle, setNewTitle] = useState("");
@@ -48,6 +88,12 @@ export function MediaConfigForm({
   const [newMediaType, setNewMediaType] = useState<"image" | "video">("image");
   const [newLinkUrl, setNewLinkUrl] = useState("");
   const [newLinkLabel, setNewLinkLabel] = useState("");
+  const [newStartsAt, setNewStartsAt] = useState("");
+  const [newExpiresAt, setNewExpiresAt] = useState("");
+  const [newMaxViews, setNewMaxViews] = useState(0);
+  const [newDuration, setNewDuration] = useState(5000);
+  const [newAudience, setNewAudience] = useState("all");
+  const [newFullscreen, setNewFullscreen] = useState(true);
   const [previewFile, setPreviewFile] = useState<string | null>(null);
 
   function showSuccess(msg: string) {
@@ -55,44 +101,28 @@ export function MediaConfigForm({
     setTimeout(() => setSuccessMsg(null), 3000);
   }
 
-  // Upload file via existing upload endpoint
   async function handleFileUpload(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
     if (!file) return;
-
-    // Determine media type from file
     const isVideo = file.type.startsWith("video/");
     setNewMediaType(isVideo ? "video" : "image");
-
-    // Preview
-    const objectUrl = URL.createObjectURL(file);
-    setPreviewFile(objectUrl);
-
+    setPreviewFile(URL.createObjectURL(file));
     setUploading(true);
     setError(null);
-
     try {
       const formData = new FormData();
       formData.append("files", file);
-
-      const res = await fetch("/api/uploads", {
-        method: "POST",
-        body: formData,
-      });
+      const res = await fetch("/api/uploads", { method: "POST", body: formData });
       const json = await res.json();
-
       if (!res.ok || !json.success) {
-        // If the upload endpoint doesn't support video, try video-url approach
         if (isVideo) {
-          setError("Video upload not supported. Please paste a video URL instead.");
-          setPreviewFile(null);
+          setError("Video upload not supported via file. Paste a direct video URL instead.");
         } else {
           setError(json.error?.message ?? "Upload failed");
-          setPreviewFile(null);
         }
+        setPreviewFile(null);
         return;
       }
-
       setNewMediaUrl(json.data.files[0].url);
     } catch {
       setError("Upload failed. Try again.");
@@ -102,177 +132,130 @@ export function MediaConfigForm({
     }
   }
 
-  // Add new entry
   async function handleAdd() {
-    if (!newTitle.trim()) {
-      setError("Title is required");
-      return;
-    }
-    if (!newMediaUrl.trim()) {
-      setError("Media URL is required. Upload a file or paste a URL.");
-      return;
-    }
-
+    if (!newTitle.trim()) { setError("Title is required"); return; }
+    if (!newMediaUrl.trim()) { setError("Media URL is required"); return; }
     setSaving(true);
     setError(null);
-
     try {
+      const body: Record<string, unknown> = {
+        title: newTitle.trim(),
+        mediaUrl: newMediaUrl.trim(),
+        mediaType: newMediaType,
+        linkUrl: newLinkUrl.trim() || null,
+        linkLabel: newLinkLabel.trim() || null,
+        allowFullscreen: newFullscreen,
+        maxViewsPerUser: newMaxViews,
+        displayDurationMs: newDuration,
+        targetAudience: newAudience,
+      };
+      if (newStartsAt) body.startsAt = new Date(newStartsAt).toISOString();
+      if (newExpiresAt) body.expiresAt = new Date(newExpiresAt).toISOString();
+
       const res = await fetch("/api/admin/marketing/media", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          title: newTitle.trim(),
-          mediaUrl: newMediaUrl.trim(),
-          mediaType: newMediaType,
-          linkUrl: newLinkUrl.trim() || null,
-          linkLabel: newLinkLabel.trim() || null,
-        }),
+        body: JSON.stringify(body),
       });
       const json = await res.json();
-      if (!res.ok || !json.success) {
-        setError(json.error?.message ?? "Failed to add");
-        return;
-      }
+      if (!res.ok || !json.success) { setError(json.error?.message ?? "Failed to add"); return; }
 
       setEntries((prev) => [...prev, json.data.media]);
-      setNewTitle("");
-      setNewMediaUrl("");
-      setNewLinkUrl("");
-      setNewLinkLabel("");
-      setPreviewFile(null);
+      // Reset form
+      setNewTitle(""); setNewMediaUrl(""); setNewLinkUrl(""); setNewLinkLabel("");
+      setNewStartsAt(""); setNewExpiresAt(""); setNewMaxViews(0); setNewDuration(5000);
+      setNewAudience("all"); setNewFullscreen(true); setPreviewFile(null);
       showSuccess("Media added!");
-    } catch {
-      setError("Network error. Try again.");
-    } finally {
-      setSaving(false);
-    }
+    } catch { setError("Network error. Try again."); }
+    finally { setSaving(false); }
   }
 
-  // Toggle active
-  async function toggleActive(id: string, active: boolean) {
+  async function toggleField(id: string, field: string, value: boolean | number | string) {
     try {
       const res = await fetch("/api/admin/marketing/media", {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ id, active }),
+        body: JSON.stringify({ id, [field]: value }),
       });
       const json = await res.json();
       if (res.ok && json.success) {
-        setEntries((prev) =>
-          prev.map((e) => (e.id === id ? { ...e, active } : e))
-        );
+        setEntries((prev) => prev.map((e) => (e.id === id ? { ...e, [field]: value } : e)));
       }
-    } catch {
-      setError("Failed to update");
-    }
+    } catch { setError("Failed to update"); }
   }
 
-  // Delete entry
+  async function updateEntry(id: string, updates: Record<string, unknown>) {
+    try {
+      const res = await fetch("/api/admin/marketing/media", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ id, ...updates }),
+      });
+      const json = await res.json();
+      if (res.ok && json.success) {
+        setEntries((prev) => prev.map((e) => (e.id === id ? { ...e, ...json.data.media } : e)));
+        showSuccess("Updated!");
+      } else {
+        setError(json.error?.message ?? "Failed to update");
+      }
+    } catch { setError("Failed to update"); }
+  }
+
   async function handleDelete(id: string) {
     if (!confirm("Delete this media entry?")) return;
-
     try {
-      const res = await fetch(`/api/admin/marketing/media/${id}`, {
-        method: "DELETE",
-      });
+      const res = await fetch(`/api/admin/marketing/media/${id}`, { method: "DELETE" });
       const json = await res.json();
       if (res.ok && json.success) {
         setEntries((prev) => prev.filter((e) => e.id !== id));
         showSuccess("Deleted!");
       }
-    } catch {
-      setError("Failed to delete");
-    }
+    } catch { setError("Failed to delete"); }
   }
 
-  // Move item up/down in list
   async function moveItem(index: number, direction: "up" | "down") {
     const newEntries = [...entries];
     const swapIndex = direction === "up" ? index - 1 : index + 1;
     if (swapIndex < 0 || swapIndex >= newEntries.length) return;
-
-    [newEntries[index], newEntries[swapIndex]] = [
-      newEntries[swapIndex],
-      newEntries[index],
-    ];
+    [newEntries[index], newEntries[swapIndex]] = [newEntries[swapIndex], newEntries[index]];
     setEntries(newEntries);
-
-    // Save new order
     try {
       await fetch(`/api/admin/marketing/media/${newEntries[0].id}`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          orderedIds: newEntries.map((e) => e.id),
-        }),
+        body: JSON.stringify({ orderedIds: newEntries.map((e) => e.id) }),
       });
-    } catch {
-      // Revert on error
-      setEntries(entries);
-    }
+    } catch { setEntries(entries); }
   }
 
   return (
     <div className="space-y-6">
-      {/* Add New Media */}
+      {/* ═══ Add New Media ═══ */}
       <div className="rounded-xl border border-border/70 p-4 space-y-4">
         <h2 className="text-sm font-semibold flex items-center gap-2">
           <Plus aria-hidden className="size-4 text-primary" />
           Add New Media
         </h2>
 
-        {/* Upload area */}
+        {/* Upload */}
         <div className="space-y-2">
           <Label>Upload Image or Video</Label>
-          <div className="relative flex items-center gap-3">
-            <label
-              htmlFor="media-upload"
-              className="flex cursor-pointer items-center gap-2 rounded-lg border border-dashed border-border bg-muted/30 px-4 py-3 text-sm text-muted-foreground transition-colors hover:bg-muted/50 active:scale-[0.98]"
-            >
+          <div className="flex items-center gap-3 flex-wrap">
+            <label htmlFor="media-upload" className="flex cursor-pointer items-center gap-2 rounded-lg border border-dashed border-border bg-muted/30 px-4 py-3 text-sm text-muted-foreground transition-colors hover:bg-muted/50 active:scale-[0.98]">
               <Upload aria-hidden className="size-4" />
               {uploading ? "Uploading…" : "Choose file"}
             </label>
-            <input
-              id="media-upload"
-              type="file"
-              accept="image/jpeg,image/png,image/webp,video/mp4,video/webm"
-              onChange={handleFileUpload}
-              className="sr-only"
-              disabled={uploading}
-            />
+            <input id="media-upload" type="file" accept="image/jpeg,image/png,image/webp,video/mp4,video/webm" onChange={handleFileUpload} className="sr-only" disabled={uploading} />
             <span className="text-xs text-muted-foreground">or</span>
-            <Input
-              placeholder="Paste media URL…"
-              value={newMediaUrl}
-              onChange={(e) => setNewMediaUrl(e.target.value)}
-              className="flex-1"
-            />
+            <Input placeholder="Paste media URL…" value={newMediaUrl} onChange={(e) => setNewMediaUrl(e.target.value)} className="min-w-0 flex-1" />
           </div>
-
-          {/* Type selector */}
           <div className="flex gap-2">
-            <button
-              type="button"
-              onClick={() => setNewMediaType("image")}
-              className={`flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-medium transition-colors ${
-                newMediaType === "image"
-                  ? "border-primary bg-primary text-primary-foreground"
-                  : "border-border text-muted-foreground hover:bg-muted"
-              }`}
-            >
-              <ImageIcon className="size-3" /> Image
-            </button>
-            <button
-              type="button"
-              onClick={() => setNewMediaType("video")}
-              className={`flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-medium transition-colors ${
-                newMediaType === "video"
-                  ? "border-primary bg-primary text-primary-foreground"
-                  : "border-border text-muted-foreground hover:bg-muted"
-              }`}
-            >
-              <Film className="size-3" /> Video
-            </button>
+            {(["image", "video"] as const).map((t) => (
+              <button key={t} type="button" onClick={() => setNewMediaType(t)}
+                className={`flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-medium transition-colors ${newMediaType === t ? "border-primary bg-primary text-primary-foreground" : "border-border text-muted-foreground hover:bg-muted"}`}>
+                {t === "image" ? <ImageIcon className="size-3" /> : <Film className="size-3" />} {t}
+              </button>
+            ))}
           </div>
         </div>
 
@@ -280,20 +263,9 @@ export function MediaConfigForm({
         {(previewFile || newMediaUrl) && (
           <div className="overflow-hidden rounded-lg border border-border">
             {newMediaType === "video" ? (
-              <video
-                src={previewFile || newMediaUrl}
-                muted
-                autoPlay
-                loop
-                playsInline
-                className="aspect-video w-full object-cover"
-              />
+              <video src={previewFile || newMediaUrl} muted autoPlay loop playsInline className="aspect-video w-full object-cover" />
             ) : (
-              <img
-                src={previewFile || newMediaUrl}
-                alt="Preview"
-                className="aspect-video w-full object-cover"
-              />
+              <img src={previewFile || newMediaUrl} alt="Preview" className="aspect-video w-full object-cover" />
             )}
           </div>
         )}
@@ -301,39 +273,75 @@ export function MediaConfigForm({
         {/* Title */}
         <div className="space-y-1.5">
           <Label htmlFor="new-title">Title</Label>
-          <Input
-            id="new-title"
-            value={newTitle}
-            onChange={(e) => setNewTitle(e.target.value)}
-            placeholder="e.g. Semester Sale — Up to 50% off"
-            maxLength={120}
-          />
+          <Input id="new-title" value={newTitle} onChange={(e) => setNewTitle(e.target.value)} placeholder="e.g. Semester Sale — Up to 50% off" maxLength={120} />
         </div>
 
         {/* Link */}
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <div className="space-y-1.5">
-            <Label htmlFor="new-link">
-              Link URL <span className="font-normal text-muted-foreground">(optional)</span>
-            </Label>
-            <Input
-              id="new-link"
-              value={newLinkUrl}
-              onChange={(e) => setNewLinkUrl(e.target.value)}
-              placeholder="https://…"
-            />
+            <Label htmlFor="new-link">Link URL <span className="font-normal text-muted-foreground">(optional)</span></Label>
+            <Input id="new-link" value={newLinkUrl} onChange={(e) => setNewLinkUrl(e.target.value)} placeholder="/browse?category=books" />
           </div>
           <div className="space-y-1.5">
-            <Label htmlFor="new-label">
-              Button Text <span className="font-normal text-muted-foreground">(optional)</span>
-            </Label>
-            <Input
-              id="new-label"
-              value={newLinkLabel}
-              onChange={(e) => setNewLinkLabel(e.target.value)}
-              placeholder="Shop Now →"
-              maxLength={60}
-            />
+            <Label htmlFor="new-label">Button Text <span className="font-normal text-muted-foreground">(optional)</span></Label>
+            <Input id="new-label" value={newLinkLabel} onChange={(e) => setNewLinkLabel(e.target.value)} placeholder="Shop Now →" maxLength={60} />
+          </div>
+        </div>
+
+        {/* ── Campaign Controls ── */}
+        <div className="rounded-lg border border-border/50 bg-muted/20 p-3 space-y-3">
+          <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Campaign Settings</p>
+
+          {/* Schedule */}
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <div className="space-y-1.5">
+              <Label htmlFor="new-starts" className="flex items-center gap-1.5"><Clock className="size-3" /> Starts At</Label>
+              <Input id="new-starts" type="datetime-local" value={newStartsAt} onChange={(e) => setNewStartsAt(e.target.value)} />
+              <p className="text-[10px] text-muted-foreground">Leave empty = starts immediately</p>
+            </div>
+            <div className="space-y-1.5">
+              <Label htmlFor="new-expires" className="flex items-center gap-1.5"><Clock className="size-3" /> Expires At</Label>
+              <Input id="new-expires" type="datetime-local" value={newExpiresAt} onChange={(e) => setNewExpiresAt(e.target.value)} />
+              <p className="text-[10px] text-muted-foreground">Leave empty = never expires</p>
+            </div>
+          </div>
+
+          {/* View limit + duration */}
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <div className="space-y-1.5">
+              <Label htmlFor="new-maxviews" className="flex items-center gap-1.5"><Eye className="size-3" /> Max Views Per User</Label>
+              <Input id="new-maxviews" type="number" min={0} max={100} value={newMaxViews} onChange={(e) => setNewMaxViews(Number(e.target.value))} />
+              <p className="text-[10px] text-muted-foreground">0 = unlimited views</p>
+            </div>
+            <div className="space-y-1.5">
+              <Label htmlFor="new-duration" className="flex items-center gap-1.5"><Clock className="size-3" /> Slide Duration</Label>
+              <div className="flex items-center gap-2">
+                <Input id="new-duration" type="number" min={1000} max={30000} step={500} value={newDuration} onChange={(e) => setNewDuration(Number(e.target.value))} />
+                <span className="shrink-0 text-xs text-muted-foreground">{(newDuration / 1000).toFixed(1)}s</span>
+              </div>
+            </div>
+          </div>
+
+          {/* Audience + fullscreen */}
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <div className="space-y-1.5">
+              <Label className="flex items-center gap-1.5"><Users className="size-3" /> Target Audience</Label>
+              <div className="flex flex-wrap gap-1.5">
+                {[{ v: "all", l: "Everyone" }, { v: "logged_in", l: "Logged in" }, { v: "logged_out", l: "Visitors" }].map((a) => (
+                  <button key={a.v} type="button" onClick={() => setNewAudience(a.v)}
+                    className={`rounded-full border px-3 py-1 text-xs font-medium transition-colors ${newAudience === a.v ? "border-primary bg-primary text-primary-foreground" : "border-border text-muted-foreground hover:bg-muted"}`}>
+                    {a.l}
+                  </button>
+                ))}
+              </div>
+            </div>
+            <div className="space-y-1.5">
+              <Label className="flex items-center gap-1.5"><Maximize2 className="size-3" /> Fullscreen</Label>
+              <div className="flex items-center gap-2">
+                <Switch checked={newFullscreen} onCheckedChange={setNewFullscreen} />
+                <span className="text-xs text-muted-foreground">{newFullscreen ? "Users can tap to expand" : "No fullscreen"}</span>
+              </div>
+            </div>
           </div>
         </div>
 
@@ -343,97 +351,124 @@ export function MediaConfigForm({
         </Button>
       </div>
 
-      {/* Existing entries list */}
+      {/* ═══ Existing Entries ═══ */}
       {entries.length > 0 && (
         <div className="space-y-2">
-          <h2 className="text-sm font-semibold">
-            Carousel Items ({entries.length})
-          </h2>
+          <h2 className="text-sm font-semibold">Carousel Items ({entries.length})</h2>
 
           <div className="space-y-2">
             {entries.map((entry, index) => (
-              <div
-                key={entry.id}
-                className={`flex items-center gap-3 rounded-xl border p-3 transition-colors ${
-                  entry.active
-                    ? "border-border/70 bg-card"
-                    : "border-border/40 bg-muted/30 opacity-60"
-                }`}
-              >
-                {/* Reorder buttons */}
-                <div className="flex shrink-0 flex-col gap-0.5">
-                  <button
-                    type="button"
-                    onClick={() => moveItem(index, "up")}
-                    disabled={index === 0}
-                    className="rounded p-0.5 text-muted-foreground transition-colors hover:text-foreground disabled:opacity-30"
-                    aria-label="Move up"
-                  >
-                    <GripVertical className="size-3.5 rotate-90" />
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => moveItem(index, "down")}
-                    disabled={index === entries.length - 1}
-                    className="rounded p-0.5 text-muted-foreground transition-colors hover:text-foreground disabled:opacity-30"
-                    aria-label="Move down"
-                  >
-                    <GripVertical className="size-3.5 -rotate-90" />
-                  </button>
-                </div>
+              <div key={entry.id} className={`rounded-xl border transition-colors ${entry.active && !isExpired(entry) ? "border-border/70 bg-card" : "border-border/40 bg-muted/30 opacity-70"}`}>
+                {/* ── Main row ── */}
+                <div className="flex items-center gap-3 p-3">
+                  {/* Reorder */}
+                  <div className="flex shrink-0 flex-col gap-0.5">
+                    <button type="button" onClick={() => moveItem(index, "up")} disabled={index === 0} className="rounded p-0.5 text-muted-foreground hover:text-foreground disabled:opacity-30" aria-label="Move up">
+                      <GripVertical className="size-3.5 rotate-90" />
+                    </button>
+                    <button type="button" onClick={() => moveItem(index, "down")} disabled={index === entries.length - 1} className="rounded p-0.5 text-muted-foreground hover:text-foreground disabled:opacity-30" aria-label="Move down">
+                      <GripVertical className="size-3.5 -rotate-90" />
+                    </button>
+                  </div>
 
-                {/* Thumbnail */}
-                <div className="size-14 shrink-0 overflow-hidden rounded-lg border border-border bg-muted">
-                  {entry.mediaType === "video" ? (
-                    <div className="flex h-full items-center justify-center bg-muted">
-                      <Film className="size-5 text-muted-foreground" />
-                    </div>
-                  ) : (
-                    <img
-                      src={entry.mediaUrl}
-                      alt={entry.title}
-                      className="h-full w-full object-cover"
-                    />
-                  )}
-                </div>
-
-                {/* Info */}
-                <div className="min-w-0 flex-1">
-                  <p className="truncate text-sm font-medium">{entry.title}</p>
-                  <div className="mt-0.5 flex items-center gap-2 text-xs text-muted-foreground">
-                    <span className="flex items-center gap-1">
-                      {entry.mediaType === "video" ? (
-                        <Film className="size-3" />
-                      ) : (
-                        <ImageIcon className="size-3" />
-                      )}
-                      {entry.mediaType}
-                    </span>
-                    {entry.linkUrl && (
-                      <span className="flex items-center gap-1">
-                        <ExternalLink className="size-3" />
-                        linked
-                      </span>
+                  {/* Thumbnail */}
+                  <div className="size-14 shrink-0 overflow-hidden rounded-lg border border-border bg-muted">
+                    {entry.mediaType === "video" ? (
+                      <div className="flex h-full items-center justify-center"><Film className="size-5 text-muted-foreground" /></div>
+                    ) : (
+                      <img src={entry.mediaUrl} alt={entry.title} className="h-full w-full object-cover" />
                     )}
+                  </div>
+
+                  {/* Info */}
+                  <div className="min-w-0 flex-1">
+                    <div className="flex items-center gap-2">
+                      <p className="truncate text-sm font-medium">{entry.title}</p>
+                      <StatusBadge entry={entry} />
+                    </div>
+                    <div className="mt-0.5 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-[11px] text-muted-foreground">
+                      <span className="flex items-center gap-1">
+                        {entry.mediaType === "video" ? <Film className="size-3" /> : <ImageIcon className="size-3" />}
+                        {entry.mediaType}
+                      </span>
+                      {entry.linkUrl && <span className="flex items-center gap-1"><ExternalLink className="size-3" />linked</span>}
+                      <span className="flex items-center gap-1"><Clock className="size-3" />{(entry.displayDurationMs / 1000).toFixed(1)}s</span>
+                      {entry.maxViewsPerUser > 0 && <span className="flex items-center gap-1"><Eye className="size-3" />{entry.maxViewsPerUser}× max</span>}
+                      {entry.expiresAt && <span className="flex items-center gap-1">Expires: {formatDate(entry.expiresAt)}</span>}
+                    </div>
+                  </div>
+
+                  {/* Actions */}
+                  <div className="flex shrink-0 items-center gap-1.5">
+                    <button type="button" onClick={() => setExpandedId(expandedId === entry.id ? null : entry.id)} className="rounded-lg p-1.5 text-muted-foreground hover:bg-muted hover:text-foreground" aria-label="Settings">
+                      {expandedId === entry.id ? <ChevronUp className="size-4" /> : <ChevronDown className="size-4" />}
+                    </button>
+                    <Switch checked={entry.active} onCheckedChange={(v) => toggleField(entry.id, "active", v)} />
+                    <button type="button" onClick={() => handleDelete(entry.id)} className="rounded-lg p-1.5 text-muted-foreground hover:bg-destructive/10 hover:text-destructive" aria-label="Delete">
+                      <Trash2 className="size-4" />
+                    </button>
                   </div>
                 </div>
 
-                {/* Actions */}
-                <div className="flex shrink-0 items-center gap-2">
-                  <Switch
-                    checked={entry.active}
-                    onCheckedChange={(v) => toggleActive(entry.id, v)}
-                    aria-label={entry.active ? "Active" : "Inactive"}
-                  />
-                  <button
-                    type="button"
-                    onClick={() => handleDelete(entry.id)}
-                    className="rounded-lg p-1.5 text-muted-foreground transition-colors hover:bg-destructive/10 hover:text-destructive"
-                    aria-label="Delete"
-                  >
-                    <Trash2 className="size-4" />
-                  </button>
-                </div>
+                {/* ── Expanded settings ── */}
+                {expandedId === entry.id && (
+                  <div className="border-t border-border/50 bg-muted/10 p-4 space-y-3">
+                    <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Campaign Settings</p>
+
+                    {/* Schedule */}
+                    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                      <div className="space-y-1">
+                        <Label className="text-xs flex items-center gap-1"><Clock className="size-3" /> Starts At</Label>
+                        <Input type="datetime-local" defaultValue={entry.startsAt ? new Date(entry.startsAt).toISOString().slice(0, 16) : ""}
+                          onBlur={(e) => { if (e.target.value) updateEntry(entry.id, { startsAt: new Date(e.target.value).toISOString() }); }} />
+                      </div>
+                      <div className="space-y-1">
+                        <Label className="text-xs flex items-center gap-1"><Clock className="size-3" /> Expires At</Label>
+                        <Input type="datetime-local" defaultValue={entry.expiresAt ? new Date(entry.expiresAt).toISOString().slice(0, 16) : ""}
+                          onBlur={(e) => updateEntry(entry.id, { expiresAt: e.target.value ? new Date(e.target.value).toISOString() : null })} />
+                        <p className="text-[10px] text-muted-foreground">Clear to make it never expire</p>
+                      </div>
+                    </div>
+
+                    {/* View limit + duration */}
+                    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                      <div className="space-y-1">
+                        <Label className="text-xs flex items-center gap-1"><Eye className="size-3" /> Max Views Per User</Label>
+                        <Input type="number" min={0} max={100} defaultValue={entry.maxViewsPerUser}
+                          onBlur={(e) => updateEntry(entry.id, { maxViewsPerUser: Number(e.target.value) })} />
+                        <p className="text-[10px] text-muted-foreground">0 = unlimited</p>
+                      </div>
+                      <div className="space-y-1">
+                        <Label className="text-xs flex items-center gap-1"><Clock className="size-3" /> Slide Duration (ms)</Label>
+                        <Input type="number" min={1000} max={30000} step={500} defaultValue={entry.displayDurationMs}
+                          onBlur={(e) => updateEntry(entry.id, { displayDurationMs: Number(e.target.value) })} />
+                        <p className="text-[10px] text-muted-foreground">{(entry.displayDurationMs / 1000).toFixed(1)} seconds</p>
+                      </div>
+                    </div>
+
+                    {/* Audience + fullscreen */}
+                    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                      <div className="space-y-1">
+                        <Label className="text-xs flex items-center gap-1"><Users className="size-3" /> Target Audience</Label>
+                        <div className="flex flex-wrap gap-1.5">
+                          {[{ v: "all", l: "Everyone" }, { v: "logged_in", l: "Logged in" }, { v: "logged_out", l: "Visitors" }].map((a) => (
+                            <button key={a.v} type="button" onClick={() => toggleField(entry.id, "targetAudience", a.v)}
+                              className={`rounded-full border px-2.5 py-0.5 text-[11px] font-medium transition-colors ${entry.targetAudience === a.v ? "border-primary bg-primary text-primary-foreground" : "border-border text-muted-foreground hover:bg-muted"}`}>
+                              {a.l}
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+                      <div className="space-y-1">
+                        <Label className="text-xs flex items-center gap-1"><Maximize2 className="size-3" /> Fullscreen</Label>
+                        <div className="flex items-center gap-2">
+                          <Switch checked={entry.allowFullscreen} onCheckedChange={(v) => toggleField(entry.id, "allowFullscreen", v)} />
+                          <span className="text-xs text-muted-foreground">{entry.allowFullscreen ? "Enabled" : "Disabled"}</span>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                )}
               </div>
             ))}
           </div>
@@ -447,9 +482,7 @@ export function MediaConfigForm({
       )}
 
       {error && <p className="text-sm text-destructive">{error}</p>}
-      {successMsg && (
-        <p className="text-sm font-medium text-emerald-500">{successMsg}</p>
-      )}
+      {successMsg && <p className="text-sm font-medium text-emerald-500">{successMsg}</p>}
     </div>
   );
 }

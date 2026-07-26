@@ -1,6 +1,6 @@
 /**
  * Admin CRUD for marketing media carousel entries.
- * GET  — list all (including inactive) for admin table
+ * GET  — list all (including inactive/expired) for admin table
  * POST — create a new media entry
  * PUT  — update an existing entry
  */
@@ -17,6 +17,16 @@ const createSchema = z.object({
   linkLabel: z.string().max(60).nullable().optional(),
   campusId: z.string().nullable().optional(),
   active: z.boolean().default(true),
+  allowFullscreen: z.boolean().default(true),
+  // Scheduling
+  startsAt: z.string().datetime().optional(), // ISO string
+  expiresAt: z.string().datetime().nullable().optional(),
+  // View limits
+  maxViewsPerUser: z.number().int().min(0).max(100).default(0),
+  // Display timing
+  displayDurationMs: z.number().int().min(1000).max(30000).default(5000),
+  // Audience
+  targetAudience: z.enum(["all", "logged_in", "logged_out"]).default("all"),
 });
 
 const updateSchema = z.object({
@@ -29,6 +39,12 @@ const updateSchema = z.object({
   position: z.number().int().min(0).optional(),
   campusId: z.string().nullable().optional(),
   active: z.boolean().optional(),
+  allowFullscreen: z.boolean().optional(),
+  startsAt: z.string().datetime().optional(),
+  expiresAt: z.string().datetime().nullable().optional(),
+  maxViewsPerUser: z.number().int().min(0).max(100).optional(),
+  displayDurationMs: z.number().int().min(1000).max(30000).optional(),
+  targetAudience: z.enum(["all", "logged_in", "logged_out"]).optional(),
 });
 
 export async function GET() {
@@ -53,10 +69,15 @@ export async function POST(req: Request) {
     const maxPos = await db.marketingMedia.aggregate({ _max: { position: true } });
     const nextPos = (maxPos._max.position ?? -1) + 1;
 
+    const { startsAt, expiresAt, ...rest } = parsed.data;
     const entry = await db.marketingMedia.create({
       data: {
-        ...parsed.data,
+        ...rest,
         position: nextPos,
+        ...(startsAt && { startsAt: new Date(startsAt) }),
+        ...(expiresAt !== undefined && {
+          expiresAt: expiresAt ? new Date(expiresAt) : null,
+        }),
       },
     });
     return ok({ media: entry });
@@ -71,13 +92,19 @@ export async function PUT(req: Request) {
     const parsed = await parseBody(req, updateSchema);
     if (parsed.error) return parsed.error;
 
-    const { id, ...data } = parsed.data;
+    const { id, startsAt, expiresAt, ...rest } = parsed.data;
     const existing = await db.marketingMedia.findUnique({ where: { id } });
     if (!existing) return badRequest("Media entry not found");
 
     const updated = await db.marketingMedia.update({
       where: { id },
-      data,
+      data: {
+        ...rest,
+        ...(startsAt !== undefined && { startsAt: new Date(startsAt) }),
+        ...(expiresAt !== undefined && {
+          expiresAt: expiresAt ? new Date(expiresAt) : null,
+        }),
+      },
     });
     return ok({ media: updated });
   } catch (err) {
