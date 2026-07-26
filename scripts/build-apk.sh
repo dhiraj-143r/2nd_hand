@@ -56,16 +56,17 @@ cd "$PROJECT_DIR"
 
 echo ""
 echo "━━━ Step 3/4: Copying APK to public/ ━━━"
-if [ -f "public/campuskart.apk" ]; then
-  echo "  → Backing up old APK to public/campuskart.apk.bak"
-  mv public/campuskart.apk public/campuskart.apk.bak
+if [ -f "public/farzii.apk" ]; then
+  echo "  → Backing up old APK to public/farzii.apk.bak"
+  mv public/farzii.apk public/farzii.apk.bak
 fi
+cp "android/$APK_PATH" public/farzii.apk
 cp "android/$APK_PATH" public/campuskart.apk
 
-APK_SIZE=$(du -h public/campuskart.apk | cut -f1)
+APK_SIZE=$(du -h public/farzii.apk | cut -f1)
 echo ""
 echo "━━━ Step 4/4: Done! ━━━"
-echo "  APK: public/campuskart.apk ($APK_SIZE)"
+echo "  APK: public/farzii.apk ($APK_SIZE)"
 echo "  Type: $BUILD_TYPE"
 echo ""
-echo "  Users can download from: https://www.farzii.store/campuskart.apk"
+echo "  Users can download from: https://www.farzii.store/farzii.apk"
