@@ -474,3 +474,20 @@ model AppDownload {
 
   @@index([createdAt(sort: Desc)])
 }
+
+// ── Marketing Media (admin-managed promo carousel) ──
+model MarketingMedia {
+  id          String   @id @default(cuid())
+  title       String           // Admin label (e.g. "Semester Sale Banner")
+  mediaUrl    String           // S3 URL to image or video
+  mediaType   String   @default("image") // "image" | "video"
+  linkUrl     String?          // Click-through destination
+  linkLabel   String?          // CTA text (e.g. "Shop Now →")
+  position    Int      @default(0)  // Display order (lower = first)
+  active      Boolean  @default(true)
+  campusId    String?          // null = all campuses
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@index([active, position])
+}

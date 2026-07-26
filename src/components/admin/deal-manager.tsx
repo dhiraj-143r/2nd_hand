@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Plus, Save, Target } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
@@ -47,21 +47,31 @@ export function DealManager({ initial, campuses }: Props) {
     image: string | null;
   }>>([]);
   const [searching, setSearching] = useState(false);
-  const [selectedItem, setSelectedItem] = useState<typeof searchResults[0] | null>(null);
+  const [selectedItem, setSelectedItem] = useState<{
+    id: string;
+    title: string;
+    price: number;
+    image: string | null;
+  } | null>(null);
 
-  // Create form
+  // Create form state
   const [badgeText, setBadgeText] = useState("🔥 HOT DEAL");
   const [glowColor, setGlowColor] = useState("#f59e0b");
   const [expiresAt, setExpiresAt] = useState("");
   const [campusId, setCampusId] = useState("ALL");
   const [creating, setCreating] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  useEffect(() => {
+    if (showCreate) {
+      void fetchItems("");
+    }
+  }, [showCreate]);
 
-  async function handleSearch() {
-    if (!searchQuery.trim()) return;
+  async function fetchItems(query: string) {
     setSearching(true);
     try {
-      const res = await fetch(`/api/items?q=${encodeURIComponent(searchQuery)}&status=ACTIVE&take=5`);
+      const qParam = query.trim() ? `&q=${encodeURIComponent(query)}` : "";
+      const res = await fetch(`/api/items?take=8${qParam}`);
       const json = await res.json();
       if (json.success && json.data?.items) {
         setSearchResults(
@@ -69,13 +79,17 @@ export function DealManager({ initial, campuses }: Props) {
             id: item.id,
             title: item.title,
             price: item.price,
-            image: item.images?.[0]?.url ?? null,
+            image: item.coverUrl ?? item.images?.[0]?.url ?? null,
           }))
         );
       }
     } catch {} finally {
       setSearching(false);
     }
+  }
+
+  function handleSearch() {
+    void fetchItems(searchQuery);
   }
 
   async function handleCreate() {
@@ -191,13 +205,38 @@ export function DealManager({ initial, campuses }: Props) {
         <div className="space-y-4 rounded-xl border border-border/70 p-4">
           <h3 className="text-sm font-semibold">New Deal of the Day</h3>
 
+          {/* Selected Item banner */}
+          {selectedItem && (
+            <div className="flex items-center gap-3 rounded-xl border border-primary bg-primary/10 p-3">
+              {selectedItem.image ? (
+                <img src={selectedItem.image} alt="" className="size-12 rounded-lg object-cover" />
+              ) : (
+                <div className="flex size-12 items-center justify-center rounded-lg bg-muted text-xs text-muted-foreground">
+                  No image
+                </div>
+              )}
+              <div className="min-w-0 flex-1">
+                <p className="truncate text-sm font-bold text-foreground">
+                  {selectedItem.title}
+                </p>
+                <p className="text-xs font-semibold text-primary">
+                  ₹{Math.round(selectedItem.price / 100).toLocaleString("en-IN")}
+                </p>
+              </div>
+              <Badge className="bg-primary text-primary-foreground">✓ Selected</Badge>
+            </div>
+          )}
+
           {/* Item search */}
           <div className="space-y-1.5">
-            <Label>Search item</Label>
+            <Label>{selectedItem ? "Change item" : "Select an item"}</Label>
             <div className="flex gap-2">
               <Input
                 value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
+                onChange={(e) => {
+                  setSearchQuery(e.target.value);
+                  void fetchItems(e.target.value);
+                }}
                 placeholder="Search by title..."
                 onKeyDown={(e) => e.key === "Enter" && handleSearch()}
               />
@@ -209,24 +248,38 @@ export function DealManager({ initial, campuses }: Props) {
 
           {/* Search results */}
           {searchResults.length > 0 && (
-            <ul className="space-y-1.5">
-              {searchResults.map((item) => (
-                <li key={item.id}>
-                  <button
-                    type="button"
-                    onClick={() => setSelectedItem(item)}
-                    className={`flex w-full items-center gap-3 rounded-lg border p-2 text-left transition-colors ${
-                      selectedItem?.id === item.id ? "border-primary bg-primary/5" : "border-border hover:bg-muted/50"
-                    }`}
-                  >
-                    {item.image && <img src={item.image} alt="" className="size-10 rounded-lg object-cover" />}
-                    <div className="min-w-0 flex-1">
-                      <p className="truncate text-sm font-medium">{item.title}</p>
-                      <p className="text-xs text-muted-foreground">₹{Math.round(item.price / 100)}</p>
-                    </div>
-                  </button>
-                </li>
-              ))}
+            <ul className="max-h-56 space-y-1.5 overflow-y-auto">
+              {searchResults.map((item) => {
+                const isSelected = selectedItem?.id === item.id;
+                return (
+                  <li key={item.id}>
+                    <button
+                      type="button"
+                      onClick={() => setSelectedItem(item)}
+                      className={`flex w-full items-center gap-3 rounded-lg border p-2.5 text-left transition-all ${
+                        isSelected
+                          ? "border-primary bg-primary/15 ring-2 ring-primary/40"
+                          : "border-border hover:border-primary/50 hover:bg-muted/50"
+                      }`}
+                    >
+                      {item.image ? (
+                        <img src={item.image} alt="" className="size-10 rounded-lg object-cover" />
+                      ) : (
+                        <div className="flex size-10 items-center justify-center rounded-lg bg-muted text-xs text-muted-foreground">
+                          No img
+                        </div>
+                      )}
+                      <div className="min-w-0 flex-1">
+                        <p className="truncate text-sm font-medium">{item.title}</p>
+                        <p className="text-xs text-muted-foreground">₹{Math.round(item.price / 100).toLocaleString("en-IN")}</p>
+                      </div>
+                      {isSelected && (
+                        <span className="text-xs font-bold text-primary">Selected</span>
+                      )}
+                    </button>
+                  </li>
+                );
+              })}
             </ul>
           )}
 

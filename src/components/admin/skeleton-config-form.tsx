@@ -112,31 +112,116 @@ export function SkeletonConfigForm({ initial }: { initial: SkeletonConfig }) {
       </div>
 
       {/* Live Preview */}
-      <div className="space-y-1.5">
-        <Label>Preview</Label>
-        <div className="rounded-xl border border-border/70 p-4">
-          <div className="flex gap-4">
+      <div className="space-y-2">
+        <div className="flex items-center justify-between">
+          <Label>Live Preview</Label>
+          <span className="text-xs text-muted-foreground">
+            {enabled ? `${style.toUpperCase()} · ${SPEED_LABELS[speed]}` : "Disabled"}
+          </span>
+        </div>
+        <div className="rounded-xl border border-border/70 bg-card/60 p-5 shadow-inner">
+          <div className="flex flex-col gap-4 sm:flex-row sm:items-start">
             {/* Card skeleton preview */}
-            <div className="w-40 overflow-hidden rounded-xl border border-border/70 bg-card shadow-xs">
-              <Skeleton className="aspect-[4/3] w-full rounded-none" />
-              <div className="space-y-2 p-2.5">
-                <div className="flex items-center justify-between">
-                  <Skeleton className="h-4 w-12 rounded" />
-                  <Skeleton className="h-4 w-10 rounded-full" />
+            <div className="w-full shrink-0 overflow-hidden rounded-xl border border-border/80 bg-card shadow-xs sm:w-44">
+              <div
+                className={`aspect-[4/3] w-full ${!enabled ? "bg-muted" : ""}`}
+                data-slot="skeleton"
+                style={{
+                  animationDuration: speed === "slow" ? "2.5s" : speed === "fast" ? "1.0s" : "1.8s",
+                  animationPlayState: enabled ? "running" : "paused",
+                  animationName: style === "pulse" ? "pulse" : "shimmer",
+                  opacity: enabled ? 1 : 0.4,
+                }}
+              />
+              <div className="space-y-2.5 p-3">
+                <div className="flex items-center justify-between gap-2">
+                  <div
+                    className="h-4 w-16 rounded-md"
+                    data-slot="skeleton"
+                    style={{
+                      animationDuration: speed === "slow" ? "2.5s" : speed === "fast" ? "1.0s" : "1.8s",
+                      animationPlayState: enabled ? "running" : "paused",
+                      animationName: style === "pulse" ? "pulse" : "shimmer",
+                      opacity: enabled ? 1 : 0.4,
+                    }}
+                  />
+                  <div
+                    className="h-4 w-12 rounded-full"
+                    data-slot="skeleton"
+                    style={{
+                      animationDuration: speed === "slow" ? "2.5s" : speed === "fast" ? "1.0s" : "1.8s",
+                      animationPlayState: enabled ? "running" : "paused",
+                      animationName: style === "pulse" ? "pulse" : "shimmer",
+                      opacity: enabled ? 1 : 0.4,
+                    }}
+                  />
                 </div>
-                <Skeleton className="h-3 w-full rounded" />
-                <Skeleton className="h-2.5 w-10 rounded" />
+                <div
+                  className="h-3.5 w-full rounded-md"
+                  data-slot="skeleton"
+                  style={{
+                    animationDuration: speed === "slow" ? "2.5s" : speed === "fast" ? "1.0s" : "1.8s",
+                    animationPlayState: enabled ? "running" : "paused",
+                    animationName: style === "pulse" ? "pulse" : "shimmer",
+                    opacity: enabled ? 1 : 0.4,
+                  }}
+                />
               </div>
             </div>
-            {/* Text skeleton preview */}
-            <div className="flex-1 space-y-3 pt-2">
-              <Skeleton className="h-6 w-3/4 rounded" />
-              <Skeleton className="h-4 w-full rounded" />
-              <Skeleton className="h-4 w-5/6 rounded" />
-              <Skeleton className="h-4 w-2/3 rounded" />
+
+            {/* Text & Content preview */}
+            <div className="flex-1 space-y-3 pt-1">
+              <div
+                className="h-6 w-3/4 rounded-md"
+                data-slot="skeleton"
+                style={{
+                  animationDuration: speed === "slow" ? "2.5s" : speed === "fast" ? "1.0s" : "1.8s",
+                  animationPlayState: enabled ? "running" : "paused",
+                  animationName: style === "pulse" ? "pulse" : "shimmer",
+                  opacity: enabled ? 1 : 0.4,
+                }}
+              />
+              <div
+                className="h-4 w-full rounded-md"
+                data-slot="skeleton"
+                style={{
+                  animationDuration: speed === "slow" ? "2.5s" : speed === "fast" ? "1.0s" : "1.8s",
+                  animationPlayState: enabled ? "running" : "paused",
+                  animationName: style === "pulse" ? "pulse" : "shimmer",
+                  opacity: enabled ? 1 : 0.4,
+                }}
+              />
+              <div
+                className="h-4 w-5/6 rounded-md"
+                data-slot="skeleton"
+                style={{
+                  animationDuration: speed === "slow" ? "2.5s" : speed === "fast" ? "1.0s" : "1.8s",
+                  animationPlayState: enabled ? "running" : "paused",
+                  animationName: style === "pulse" ? "pulse" : "shimmer",
+                  opacity: enabled ? 1 : 0.4,
+                }}
+              />
               <div className="flex gap-2 pt-2">
-                <Skeleton className="h-8 w-20 rounded-full" />
-                <Skeleton className="h-8 w-20 rounded-full" />
+                <div
+                  className="h-9 w-24 rounded-full"
+                  data-slot="skeleton"
+                  style={{
+                    animationDuration: speed === "slow" ? "2.5s" : speed === "fast" ? "1.0s" : "1.8s",
+                    animationPlayState: enabled ? "running" : "paused",
+                    animationName: style === "pulse" ? "pulse" : "shimmer",
+                    opacity: enabled ? 1 : 0.4,
+                  }}
+                />
+                <div
+                  className="h-9 w-24 rounded-full"
+                  data-slot="skeleton"
+                  style={{
+                    animationDuration: speed === "slow" ? "2.5s" : speed === "fast" ? "1.0s" : "1.8s",
+                    animationPlayState: enabled ? "running" : "paused",
+                    animationName: style === "pulse" ? "pulse" : "shimmer",
+                    opacity: enabled ? 1 : 0.4,
+                  }}
+                />
               </div>
             </div>
           </div>

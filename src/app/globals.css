@@ -174,9 +174,9 @@
   animation: shimmer 1.8s ease-in-out infinite;
   background: linear-gradient(
     110deg,
-    var(--muted) 30%,
-    color-mix(in oklch, var(--muted) 60%, var(--background)) 50%,
-    var(--muted) 70%
+    var(--muted) 20%,
+    color-mix(in oklch, var(--muted) 40%, var(--foreground)) 50%,
+    var(--muted) 80%
   );
-  background-size: 200% 100%;
+  background-size: 250% 100%;
 }

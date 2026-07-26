@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import {
   ArrowLeft,
   Bell,
+  Image,
   Layers,
   Megaphone,
   Moon,
@@ -65,6 +66,12 @@ const tiles = [
     title: "Skeleton Loading",
     description: "Shimmer placeholders — speed, style, and enable/disable.",
     icon: Layers,
+  },
+  {
+    href: "/admin/marketing/media",
+    title: "Promo Banners",
+    description: "Upload images & videos for the homepage carousel. Users can skip.",
+    icon: Image,
   },
 ];
 

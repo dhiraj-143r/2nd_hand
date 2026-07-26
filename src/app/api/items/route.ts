@@ -12,6 +12,7 @@ import { alertUsersOfNewItem } from "@/lib/alerts";
 import { fail, handleRouteError, ok, parseBody, tooManyRequests } from "@/lib/api";
 import { sharedRateLimiter } from "@/lib/rate-limit";
 import { createItemSchema } from "@/lib/validators/item";
+import { searchItems } from "@/lib/items-query";
 
 /** 10 new listings / hour / user */
 const createItemLimiter = sharedRateLimiter("create-item", 10, 60 * 60_000);
@@ -73,3 +74,30 @@ export async function POST(req: Request) {
     return handleRouteError(err);
   }
 }
+
+/**
+ * GET /api/items — search/list active items.
+ * Query params: q, take, category
+ */
+export async function GET(req: Request) {
+  try {
+    const { searchParams } = new URL(req.url);
+    const q = searchParams.get("q")?.trim() || undefined;
+    const takeParam = searchParams.get("take");
+    const take = takeParam ? Math.min(parseInt(takeParam, 10) || 10, 50) : 10;
+    const categoryParam = searchParams.get("category");
+    const category = categoryParam ? (categoryParam as any) : undefined;
+
+    const result = await searchItems({
+      q,
+      take,
+      category,
+      activeOnly: true,
+    });
+
+    return ok({ items: result.items, nextCursor: result.nextCursor });
+  } catch (err) {
+    return handleRouteError(err);
+  }
+}
+

@@ -270,6 +270,7 @@ async function main() {
   // 1. Wipe everything, children before parents (FK-safe order).
   console.log("Wiping existing data...");
   // Marketing models
+  await prisma.marketingMedia.deleteMany();
   await prisma.greetingTemplate.deleteMany();
   await prisma.dealOfDay.deleteMany();
   await prisma.announcement.deleteMany();
@@ -741,8 +742,36 @@ async function main() {
 
   console.log("Marketing seed complete: splash config, 3 announcements, 1 deal, 6 greetings.");
 
+  // ── Marketing Media (promo carousel) ──
+  await prisma.marketingMedia.createMany({
+    data: [
+      {
+        id: "promo_1",
+        title: "🎓 Semester Sale — Up to 50% off textbooks!",
+        mediaUrl: "https://images.unsplash.com/photo-1524995997946-a1c2e315a42f?w=1200&h=400&fit=crop",
+        mediaType: "image",
+        linkUrl: "/browse?category=books",
+        linkLabel: "Browse Books →",
+        position: 0,
+        active: true,
+      },
+      {
+        id: "promo_2",
+        title: "🚲 Ride into the new year — Cycles from ₹999",
+        mediaUrl: "https://images.unsplash.com/photo-1558618666-fcd25c85f82e?w=1200&h=400&fit=crop",
+        mediaType: "image",
+        linkUrl: "/browse?category=cycle",
+        linkLabel: "Shop Cycles →",
+        position: 1,
+        active: true,
+      },
+    ],
+  });
+
+  console.log("Promo carousel: 2 sample banners seeded.");
+
   // 11. Summary.
-  const [users, items, itemImages, favorites, conversations, messages, reviews, notifications, reports, refreshTokens, verificationTokens, siteConfigs, announcements, dealsOfDay, greetingTemplates] =
+  const [users, items, itemImages, favorites, conversations, messages, reviews, notifications, reports, refreshTokens, verificationTokens, siteConfigs, announcements, dealsOfDay, greetingTemplates, marketingMedia] =
     await Promise.all([
       prisma.user.count(),
       prisma.item.count(),
@@ -759,6 +788,7 @@ async function main() {
       prisma.announcement.count(),
       prisma.dealOfDay.count(),
       prisma.greetingTemplate.count(),
+      prisma.marketingMedia.count(),
     ]);
 
   const byStatus = await prisma.item.groupBy({ by: ["status"], _count: true });
@@ -781,10 +811,11 @@ async function main() {
     Announcement: announcements,
     DealOfDay: dealsOfDay,
     GreetingTemplate: greetingTemplates,
+    MarketingMedia: marketingMedia,
   });
   console.log("Item status breakdown:", byStatus.map((s) => `${s.status}=${s._count}`).join(", "));
   console.log('\nAll users share the password "Password123!" (admin: admin@svyasa-sas.edu.in)');
-  console.log("Marketing: 3 announcements, 1 deal of the day (Yamaha guitar), 6 greeting templates.");
+  console.log("Marketing: 3 announcements, 1 deal of the day (Yamaha guitar), 6 greetings, 2 promo banners.");
 }
 
 main()

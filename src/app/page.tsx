@@ -12,6 +12,7 @@ import { AppDownloadButton } from "@/components/app-download-button";
 import { DealOfDay } from "@/components/marketing/deal-of-day";
 import { PersonalizedGreeting } from "@/components/marketing/personalized-greeting";
 import { ActivityToasts } from "@/components/marketing/activity-toasts";
+import { PromoCarousel } from "@/components/marketing/promo-carousel";
 
 function Hero() {
   return (
@@ -182,6 +183,7 @@ export default async function Home() {
   return (
     <>
       <Hero />
+      <PromoCarousel campusId={viewer?.campusId} />
       <CategoryRow />
       <DealOfDay campusId={viewer?.campusId} />
       <FreshSection items={items} />
