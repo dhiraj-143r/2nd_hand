@@ -13,7 +13,28 @@ export const dynamic = "force-dynamic";
 export async function GET() {
   try {
     await db.$queryRaw`SELECT 1`;
-    return NextResponse.json({ status: "ready" }, { status: 200 });
+
+    // Temporary debug: check campus approval settings & migration status
+    const campuses = await db.campus.findMany({
+      select: { id: true, name: true, requireApprovalToList: true },
+    });
+    const pendingCount = await db.item.count({
+      where: { status: "PENDING_APPROVAL" },
+    });
+
+    return NextResponse.json(
+      {
+        status: "ready",
+        debug: {
+          campuses: campuses.map((c) => ({
+            name: c.name,
+            requireApprovalToList: c.requireApprovalToList,
+          })),
+          pendingItems: pendingCount,
+        },
+      },
+      { status: 200 }
+    );
   } catch {
     return NextResponse.json({ status: "degraded" }, { status: 503 });
   }
