@@ -2,6 +2,7 @@
 
 import { searchItems, type SearchItemsResult } from "@/lib/items-query";
 import { getCurrentUser } from "@/lib/auth/session";
+import { getGuestCampusId } from "@/lib/auth/guest";
 import { resolveVisibleCampusIds } from "@/lib/campus";
 import {
   parseBrowseState,
@@ -23,6 +24,9 @@ export async function loadMoreItems(
   // Re-resolve the viewer's campus scope server-side so "load more" pages stay
   // isolated to the same campus set as the first page.
   const viewer = await getCurrentUser();
-  const viewerCampusIds = await resolveVisibleCampusIds(viewer?.campusId);
+  const viewerCampusIds = await resolveVisibleCampusIds(
+    viewer?.campusId ?? (await getGuestCampusId())
+  );
   return searchItems({ ...searchArgsFromState(state), viewerCampusIds, cursor });
 }
+

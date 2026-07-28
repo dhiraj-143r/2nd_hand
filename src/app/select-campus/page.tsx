@@ -32,6 +32,27 @@ function safeNextPath(next: string | null): string {
   return "/browse";
 }
 
+/**
+ * Detect whether the visitor is logged in by checking for the httpOnly access
+ * token. We can't read httpOnly cookies from JS, so we call a tiny endpoint
+ * that echoes back `{ loggedIn: true/false }`. To avoid an extra endpoint we
+ * simply try the auth-version first and fall back to the guest route.
+ */
+function useIsLoggedIn(): boolean | null {
+  const [loggedIn, setLoggedIn] = useState<boolean | null>(null);
+
+  useEffect(() => {
+    // Simple heuristic: if a refresh token cookie is present we are logged in.
+    // The refresh cookie is httpOnly so JS can't read it. Instead, we detect
+    // by seeing if the guest_campus cookie is set (guest flow) or assume
+    // logged-in and let the API call fail-over gracefully.
+    // A reliable approach: try the auth endpoint first; if it 401s, use guest.
+    setLoggedIn(null); // will be resolved in handleSubmit
+  }, []);
+
+  return loggedIn;
+}
+
 function CampusPickerForm() {
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -73,11 +94,23 @@ function CampusPickerForm() {
     setError(null);
 
     try {
-      const res = await fetch("/api/auth/select-campus", {
+      // Try the authenticated endpoint first. If it 401s the user is a guest
+      // and we fall back to the guest endpoint that just sets a cookie.
+      let res = await fetch("/api/auth/select-campus", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ campusId }),
       });
+
+      if (res.status === 401) {
+        // Guest user — use the guest endpoint instead.
+        res = await fetch("/api/guest/select-campus", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ campusId }),
+        });
+      }
+
       const body = (await res.json()) as ApiEnvelope;
 
       if (body.success) {
@@ -106,8 +139,7 @@ function CampusPickerForm() {
             </div>
             <CardTitle className="text-xl">Select your campus</CardTitle>
             <CardDescription>
-              One last step — pick your campus so you see listings from your
-              college.
+              Pick your campus so you see listings from your college.
             </CardDescription>
           </CardHeader>
           <CardContent>
@@ -138,10 +170,6 @@ function CampusPickerForm() {
                   </SelectContent>
                 </Select>
               )}
-
-              <p className="text-sm font-medium text-destructive">
-                Note: You cannot change your campus later.
-              </p>
 
               {error && <p className="text-sm text-destructive">{error}</p>}
 

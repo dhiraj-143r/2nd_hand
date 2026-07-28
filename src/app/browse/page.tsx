@@ -19,6 +19,7 @@ import {
 } from "@/components/browse/constants";
 import { countItems, searchItems } from "@/lib/items-query";
 import { getCurrentUser, isAdmin } from "@/lib/auth/session";
+import { getGuestCampusId } from "@/lib/auth/guest";
 import { listActiveCampuses, resolveVisibleCampusIds } from "@/lib/campus";
 
 export const metadata: Metadata = {
@@ -66,7 +67,9 @@ export default async function BrowsePage({ searchParams }: BrowsePageProps) {
   const viewer = await getCurrentUser();
   const isViewerAdmin = isAdmin(viewer);
 
-  let viewerCampusIds = await resolveVisibleCampusIds(viewer?.campusId);
+  let viewerCampusIds = await resolveVisibleCampusIds(
+    viewer?.campusId ?? (await getGuestCampusId())
+  );
   if (isViewerAdmin) {
     if (state.campus === "all") {
       viewerCampusIds = null;

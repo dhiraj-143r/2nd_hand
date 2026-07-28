@@ -25,18 +25,18 @@ export async function POST(req: Request) {
     if (!rl.success) return tooManyRequests(rl.retryAfterSeconds);
 
     // Campus verification gate: if the user's campus requires verification
-    // and the user hasn't verified a college email, block item creation.
+    // and the user hasn't verified, block item creation.
     if (user.campusId && !user.campusVerified) {
       const campus = await db.campus.findUnique({
         where: { id: user.campusId },
-        select: { requireVerificationToSell: true },
+        select: { requireVerificationToSell: true, verificationMode: true },
       });
       if (campus?.requireVerificationToSell) {
-        return fail(
-          403,
-          "CAMPUS_NOT_VERIFIED",
-          "Please verify your college email before posting items."
-        );
+        const message =
+          campus.verificationMode === "ID_CARD"
+            ? "Please upload your college ID card for verification before posting items."
+            : "Please verify your college email before posting items.";
+        return fail(403, "CAMPUS_NOT_VERIFIED", message);
       }
     }
 

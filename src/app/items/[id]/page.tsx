@@ -24,6 +24,7 @@ import {
   CONDITION_LABELS,
 } from "@/components/browse/constants";
 import { getCurrentUser, isAdmin } from "@/lib/auth/session";
+import { getGuestCampusId } from "@/lib/auth/guest";
 import { resolveVisibleCampusIds } from "@/lib/campus";
 import { db } from "@/lib/db";
 import { formatPrice, timeAgo } from "@/lib/format";
@@ -169,8 +170,10 @@ export default async function ItemPage({ params }: ItemPageProps) {
   const [item, viewer] = await Promise.all([getItemDetail(id), getCurrentUser()]);
   if (!item) notFound();
 
-  // Related items respect the viewer's campus scope (guests see all).
-  const viewerCampusIds = await resolveVisibleCampusIds(viewer?.campusId);
+  // Related items respect the viewer's campus scope (guests use their cookie).
+  const viewerCampusIds = await resolveVisibleCampusIds(
+    viewer?.campusId ?? (await getGuestCampusId())
+  );
 
   const [related, viewerFavorite] = await Promise.all([
     getRelatedItems(item.id, item.category, 4, viewerCampusIds),

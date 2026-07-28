@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { getCurrentUser } from "@/lib/auth/session";
 import { SellForm } from "@/components/sell/sell-form";
 import { CampusVerification } from "@/components/sell/campus-verification";
+import { IdCardVerification } from "@/components/sell/id-card-verification";
 import { db } from "@/lib/db";
 
 export const metadata: Metadata = {
@@ -19,15 +20,42 @@ export default async function SellPage() {
   // If user has no campus, redirect to the campus picker.
   if (!user.campusId) redirect("/select-campus?next=/sell");
 
-  // Check if this campus requires college email verification to sell.
-  let needsVerification = false;
+  // Check if this campus requires verification to sell.
   if (!user.campusVerified) {
     const campus = await db.campus.findUnique({
       where: { id: user.campusId },
-      select: { requireVerificationToSell: true, name: true, emailDomains: true },
+      select: {
+        requireVerificationToSell: true,
+        verificationMode: true,
+        name: true,
+        emailDomains: true,
+      },
     });
+
     if (campus?.requireVerificationToSell) {
-      needsVerification = true;
+      if (campus.verificationMode === "ID_CARD") {
+        // ID card verification — check for existing request status.
+        const existingRequest =
+          await db.campusVerificationRequest.findUnique({
+            where: {
+              userId_campusId: {
+                userId: user.id,
+                campusId: user.campusId,
+              },
+            },
+            select: { status: true, rejectionReason: true },
+          });
+
+        return (
+          <IdCardVerification
+            campusName={campus.name}
+            existingStatus={existingRequest?.status ?? null}
+            rejectionReason={existingRequest?.rejectionReason ?? null}
+          />
+        );
+      }
+
+      // Default: email OTP verification.
       return (
         <CampusVerification
           campusName={campus.name}
@@ -39,3 +67,4 @@ export default async function SellPage() {
 
   return <SellForm seller={{ name: user.name, hostel: user.hostel }} />;
 }
+

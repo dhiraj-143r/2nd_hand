@@ -6,6 +6,7 @@ import { CATEGORIES } from "@/components/browse/constants";
 import { Button } from "@/components/ui/button";
 
 import { getCurrentUser } from "@/lib/auth/session";
+import { getGuestCampusId } from "@/lib/auth/guest";
 import { resolveVisibleCampusIds } from "@/lib/campus";
 import { searchItems, type ItemSummary } from "@/lib/items-query";
 import { AppDownloadButton } from "@/components/app-download-button";
@@ -176,7 +177,8 @@ function FreshSection({ items }: { items: ItemSummary[] }) {
 
 export default async function Home() {
   const viewer = await getCurrentUser();
-  const viewerCampusIds = await resolveVisibleCampusIds(viewer?.campusId);
+  const campusId = viewer?.campusId ?? (await getGuestCampusId());
+  const viewerCampusIds = await resolveVisibleCampusIds(campusId);
 
   const { items } = await searchItems({ take: 8, activeOnly: true, viewerCampusIds });
 

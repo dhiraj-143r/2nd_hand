@@ -54,6 +54,18 @@ enum Role {
   ADMIN
 }
 
+enum CampusVerificationMode {
+  EMAIL     // OTP to college email
+  ID_CARD   // upload ID card → AI scan + admin review
+}
+
+enum VerificationRequestStatus {
+  PENDING        // submitted, waiting for AI/admin
+  AUTO_APPROVED  // AI verified both barcode + college name
+  APPROVED       // admin manually approved
+  REJECTED       // admin rejected (or AI rejected)
+}
+
 // ============ MODELS ============
 
 model Campus {
@@ -71,6 +83,7 @@ model Campus {
   // posting. When false, anyone assigned to this campus can sell directly.
   // Managed from the admin panel per campus.
   requireVerificationToSell Boolean  @default(true)
+  verificationMode          CampusVerificationMode @default(EMAIL)
   whatsappNewItemAlerts     Boolean  @default(true)
   whatsappMessageAlerts     Boolean  @default(true)
   createdAt    DateTime @default(now())
@@ -78,6 +91,7 @@ model Campus {
 
   users User[]
   items Item[]
+  verificationRequests CampusVerificationRequest[]
 }
 
 model User {
@@ -126,6 +140,7 @@ model User {
   verificationTokens VerificationToken[]
   pushTokens         PushToken[]
   appDownloads       AppDownload[]
+  campusVerifications CampusVerificationRequest[]
 
   @@index([university])
   @@index([campusId])
@@ -502,4 +517,44 @@ model MarketingMedia {
 
   @@index([active, position])
   @@index([startsAt, expiresAt])
+}
+
+// ── Campus Verification Requests (ID card upload → AI scan → admin review) ──
+model CampusVerificationRequest {
+  id              String                    @id @default(cuid())
+  userId          String
+  user            User                      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  campusId        String
+  campus          Campus                    @relation(fields: [campusId], references: [id], onDelete: Cascade)
+  /// Student-entered PRN from the ID card.
+  prn             String
+  /// URL of the uploaded ID card image.
+  idCardUrl       String
+  /// Barcode value decoded by zxing-wasm (null if unreadable).
+  barcodeValue    String?
+  /// Whether the decoded barcode matches the entered PRN.
+  barcodeMatch    Boolean?
+  /// College name extracted by OpenAI Vision.
+  aiCollegeName   String?
+  /// Student name extracted by OpenAI Vision.
+  aiStudentName   String?
+  /// PRN extracted by OpenAI Vision from the card text.
+  aiPrn           String?
+  /// Whether AI confirmed the card belongs to this campus.
+  aiCollegeMatch  Boolean?
+  /// AI confidence level: HIGH | MEDIUM | LOW.
+  aiConfidence    String?
+  /// Final verification status.
+  status          VerificationRequestStatus @default(PENDING)
+  /// Admin rejection reason (null when approved or pending).
+  rejectionReason String?
+  /// Admin who reviewed this request.
+  reviewedById    String?
+  reviewedAt      DateTime?
+  createdAt       DateTime                  @default(now())
+  updatedAt       DateTime                  @updatedAt
+
+  @@unique([userId, campusId])
+  @@index([status, createdAt(sort: Desc)])
+  @@index([campusId, status])
 }

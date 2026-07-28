@@ -6,6 +6,9 @@
  *
  * CAMPUS ENFORCEMENT: If a logged-in user has no campusId in their JWT,
  * they are redirected to /select-campus before accessing any protected page.
+ *
+ * GUEST BROWSING: Unauthenticated users can browse /browse, /items and /
+ * without logging in, but they must pick a campus first (stored in a cookie).
  */
 import { NextResponse, type NextRequest } from "next/server";
 import {
@@ -14,7 +17,7 @@ import {
   verifyAccessToken,
   verifyRefreshToken,
 } from "@/lib/auth/jwt";
-import { ACCESS_COOKIE, REFRESH_COOKIE } from "@/lib/auth/cookies";
+import { ACCESS_COOKIE, REFRESH_COOKIE, GUEST_CAMPUS_COOKIE } from "@/lib/auth/cookies";
 import { getPublicOrigin } from "@/lib/http";
 
 const isProd = process.env.NODE_ENV === "production";
@@ -29,8 +32,20 @@ const CAMPUS_EXEMPT_PATHS = [
   "/favicon",
 ];
 
+/**
+ * Routes that guests (unauthenticated users) may browse freely.
+ * Logged-in users still get campus enforcement on these routes.
+ */
+const PUBLIC_BROWSE_PATHS = ["/", "/browse", "/items/"];
+
 function isCampusExempt(pathname: string): boolean {
   return CAMPUS_EXEMPT_PATHS.some((p) => pathname.startsWith(p));
+}
+
+function isPublicBrowse(pathname: string): boolean {
+  return PUBLIC_BROWSE_PATHS.some(
+    (p) => pathname === p || (p.endsWith("/") && pathname.startsWith(p))
+  );
 }
 
 export async function middleware(req: NextRequest) {
@@ -83,7 +98,21 @@ export async function middleware(req: NextRequest) {
     return res;
   }
 
-  // No valid session at all → send to login (public origin, not the internal
+  // ── Guest (no session at all) ──
+
+  // Public browsing routes: allow guests through, but they must pick a
+  // campus first so items are scoped to their college.
+  if (isPublicBrowse(pathname)) {
+    const guestCampus = req.cookies.get(GUEST_CAMPUS_COOKIE)?.value;
+    if (!guestCampus) {
+      const pickerUrl = new URL("/select-campus", getPublicOrigin(req));
+      pickerUrl.searchParams.set("next", pathname + search);
+      return NextResponse.redirect(pickerUrl);
+    }
+    return NextResponse.next();
+  }
+
+  // Protected route — send to login (public origin, not the internal
   // 0.0.0.0:3000 address behind App Runner).
   const loginUrl = new URL("/login", getPublicOrigin(req));
   loginUrl.searchParams.set("next", pathname + search);

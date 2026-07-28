@@ -15,6 +15,12 @@ import {
 
 export const ACCESS_COOKIE = "access_token";
 export const REFRESH_COOKIE = "refresh_token";
+/**
+ * Stores the campus choice for unauthenticated (guest) users so they see
+ * items from their campus without logging in. Not httpOnly — the client-side
+ * campus picker reads it to skip the selector when a campus is already set.
+ */
+export const GUEST_CAMPUS_COOKIE = "guest_campus";
 const REFRESH_COOKIE_PATH = "/";
 
 const isProd = process.env.NODE_ENV === "production";
@@ -47,5 +53,21 @@ export function clearAuthCookies(res: NextResponse): void {
     ...baseFlags,
     path: REFRESH_COOKIE_PATH,
     maxAge: 0,
+  });
+}
+
+/** 1 year — guest campus choice persists until they sign up / clear cookies. */
+const GUEST_CAMPUS_TTL = 60 * 60 * 24 * 365;
+
+export function setGuestCampusCookie(
+  res: NextResponse,
+  campusId: string
+): void {
+  res.cookies.set(GUEST_CAMPUS_COOKIE, campusId, {
+    httpOnly: false, // client JS needs to read it on the picker page
+    sameSite: "lax",
+    secure: isProd,
+    path: "/",
+    maxAge: GUEST_CAMPUS_TTL,
   });
 }
