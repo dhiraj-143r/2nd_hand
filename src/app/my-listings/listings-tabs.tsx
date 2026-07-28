@@ -11,6 +11,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
   BadgeCheck,
+  Clock,
   Eye,
   ImageOff,
   Loader2,
@@ -48,14 +49,15 @@ export type MyListing = {
   title: string;
   /** paise */
   price: number;
-  status: "ACTIVE" | "RESERVED" | "SOLD" | "HIDDEN";
+  status: "ACTIVE" | "RESERVED" | "SOLD" | "HIDDEN" | "PENDING_APPROVAL" | "REJECTED";
   createdAt: string;
   soldAt: string | null;
   coverUrl: string | null;
   favoritesCount: number;
+  approvalNote?: string | null;
 };
 
-type SellerStatus = "ACTIVE" | "RESERVED" | "SOLD";
+type SellerStatus = "ACTIVE" | "RESERVED" | "SOLD" | "PENDING_APPROVAL";
 
 const TAB_CONFIG: {
   value: SellerStatus;
@@ -68,6 +70,12 @@ const TAB_CONFIG: {
     label: "Active",
     emptyTitle: "Nothing for sale yet",
     emptyBody: "List something you no longer need — it takes under a minute.",
+  },
+  {
+    value: "PENDING_APPROVAL",
+    label: "Pending",
+    emptyTitle: "No pending items",
+    emptyBody: "Items awaiting admin review will show up here.",
   },
   {
     value: "RESERVED",
@@ -88,6 +96,8 @@ const STATUS_BADGE: Record<MyListing["status"], { label: string; className: stri
   RESERVED: { label: "Reserved", className: "bg-amber-500/15 text-amber-700 dark:text-amber-400" },
   SOLD: { label: "Sold", className: "bg-muted text-muted-foreground" },
   HIDDEN: { label: "Hidden", className: "bg-destructive/10 text-destructive" },
+  PENDING_APPROVAL: { label: "Pending Review", className: "bg-amber-500/15 text-amber-700 dark:text-amber-400" },
+  REJECTED: { label: "Rejected", className: "bg-destructive/10 text-destructive" },
 };
 
 async function apiRequest(path: string, init: RequestInit): Promise<string | null> {
@@ -190,6 +200,25 @@ function ListingRow({ listing }: { listing: MyListing }) {
           </p>
         </div>
 
+        {/* Rejection note for rejected items */}
+        {listing.status === "REJECTED" && listing.approvalNote && (
+          <div className="ml-auto mr-10 shrink-0">
+            <p className="max-w-[180px] rounded-md bg-destructive/10 px-2 py-1 text-xs text-destructive">
+              {listing.approvalNote}
+            </p>
+          </div>
+        )}
+
+        {/* Pending indicator */}
+        {listing.status === "PENDING_APPROVAL" && (
+          <div className="ml-auto mr-10 shrink-0">
+            <span className="inline-flex items-center gap-1 text-xs text-amber-600 dark:text-amber-400">
+              <Clock className="size-3" aria-hidden />
+              Under review
+            </span>
+          </div>
+        )}
+
         <DropdownMenu>
           <DropdownMenuTrigger
             render={
@@ -210,7 +239,7 @@ function ListingRow({ listing }: { listing: MyListing }) {
           <DropdownMenuContent align="end" className="w-44">
             <DropdownMenuItem
               render={<Link href={`/sell/${listing.id}/edit`} />}
-              disabled={listing.status === "HIDDEN"}
+              disabled={listing.status === "HIDDEN" || listing.status === "PENDING_APPROVAL"}
             >
               <Pencil aria-hidden /> Edit
             </DropdownMenuItem>
@@ -282,7 +311,11 @@ export function ListingsTabs({ listings }: { listings: MyListing[] }) {
   // Hidden (moderation) items still surface — in the Active tab with a badge —
   // so sellers aren't left wondering where their listing went.
   const byTab = (tab: SellerStatus) =>
-    listings.filter((l) => (tab === "ACTIVE" ? l.status === "ACTIVE" || l.status === "HIDDEN" : l.status === tab));
+    listings.filter((l) => {
+      if (tab === "ACTIVE") return l.status === "ACTIVE" || l.status === "HIDDEN" || l.status === "REJECTED";
+      if (tab === "PENDING_APPROVAL") return l.status === "PENDING_APPROVAL";
+      return l.status === tab;
+    });
 
   return (
     <Tabs defaultValue="ACTIVE">

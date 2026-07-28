@@ -21,6 +21,7 @@ export default async function AdminCampusesPage() {
       active: true,
       visibleCampusIds: true,
       requireVerificationToSell: true,
+      requireApprovalToList: true,
       whatsappNewItemAlerts: true,
       whatsappMessageAlerts: true,
       users: {
@@ -43,6 +44,7 @@ export default async function AdminCampusesPage() {
     active: c.active,
     visibleCampusIds: c.visibleCampusIds,
     requireVerificationToSell: c.requireVerificationToSell,
+    requireApprovalToList: c.requireApprovalToList,
     whatsappNewItemAlerts: c.whatsappNewItemAlerts,
     whatsappMessageAlerts: c.whatsappMessageAlerts,
     userCount: c._count.users,

@@ -29,6 +29,7 @@ export interface AdminCampus {
   active: boolean;
   visibleCampusIds: string[];
   requireVerificationToSell: boolean;
+  requireApprovalToList: boolean;
   whatsappNewItemAlerts: boolean;
   whatsappMessageAlerts: boolean;
   userCount: number;
@@ -181,6 +182,7 @@ function CampusCard({
   const [active, setActive] = useState(campus.active);
   const [visible, setVisible] = useState<string[]>(campus.visibleCampusIds);
   const [requireVerify, setRequireVerify] = useState(campus.requireVerificationToSell);
+  const [requireApproval, setRequireApproval] = useState(campus.requireApprovalToList);
   const [waNewItem, setWaNewItem] = useState(campus.whatsappNewItemAlerts);
   const [waMessage, setWaMessage] = useState(campus.whatsappMessageAlerts);
   const [busy, setBusy] = useState(false);
@@ -197,6 +199,7 @@ function CampusCard({
     active !== campus.active ||
     !sameSet(visible, campus.visibleCampusIds) ||
     requireVerify !== campus.requireVerificationToSell ||
+    requireApproval !== campus.requireApprovalToList ||
     waNewItem !== campus.whatsappNewItemAlerts ||
     waMessage !== campus.whatsappMessageAlerts;
 
@@ -239,6 +242,7 @@ function CampusCard({
           active,
           visibleCampusIds: visible,
           requireVerificationToSell: requireVerify,
+          requireApprovalToList: requireApproval,
           whatsappNewItemAlerts: waNewItem,
           whatsappMessageAlerts: waMessage,
         }),
@@ -334,6 +338,25 @@ function CampusCard({
           onCheckedChange={(v) => {
             setSaved(false);
             setRequireVerify(v);
+          }}
+        />
+      </div>
+
+      {/* Listing approval toggle */}
+      <div className="flex items-center justify-between gap-3 rounded-lg bg-muted/50 p-3">
+        <div className="min-w-0">
+          <p className="text-sm font-medium">Require admin approval to list</p>
+          <p className="mt-0.5 text-xs text-muted-foreground">
+            When on, new listings must be approved by an admin before
+            they appear in browse.
+          </p>
+        </div>
+        <Switch
+          id={`approval-${campus.id}`}
+          checked={requireApproval}
+          onCheckedChange={(v) => {
+            setSaved(false);
+            setRequireApproval(v);
           }}
         />
       </div>

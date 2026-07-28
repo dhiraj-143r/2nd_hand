@@ -27,6 +27,7 @@ export default async function MyListingsPage() {
       status: true,
       createdAt: true,
       soldAt: true,
+      approvalNote: true,
       images: { orderBy: { position: "asc" }, take: 1, select: { url: true } },
       _count: { select: { favorites: true } },
     },
@@ -41,6 +42,7 @@ export default async function MyListingsPage() {
     soldAt: item.soldAt?.toISOString() ?? null,
     coverUrl: item.images[0]?.url ?? null,
     favoritesCount: item._count.favorites,
+    approvalNote: item.approvalNote,
   }));
 
   return (

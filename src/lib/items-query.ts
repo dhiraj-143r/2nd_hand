@@ -341,7 +341,7 @@ async function loadItemDetail(id: string) {
       _count: { select: { favorites: true } },
     },
   });
-  if (!item || item.status === "HIDDEN") return null;
+  if (!item || item.status === "HIDDEN" || item.status === "PENDING_APPROVAL" || item.status === "REJECTED") return null;
 
   return item;
 }

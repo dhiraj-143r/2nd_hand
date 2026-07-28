@@ -6,6 +6,7 @@ import {
   Bell,
   Building2,
   ChevronRight,
+  ClipboardCheck,
   Download,
   HardDrive,
   Megaphone,
@@ -41,7 +42,7 @@ export default async function AdminPage() {
   // invisible, not just protected.
   if (!isAdmin(await getCurrentUser())) notFound();
 
-  const [openReports, openChatReports, campusCount, newFeedback, totalUsers, pushDevices, appDownloads] =
+  const [openReports, openChatReports, campusCount, newFeedback, totalUsers, pushDevices, appDownloads, pendingApprovals] =
     await Promise.all([
       db.report.count({ where: { status: "OPEN" } }),
       db.conversationReport.count({ where: { status: "OPEN" } }),
@@ -50,6 +51,7 @@ export default async function AdminPage() {
       db.user.count(),
       db.pushToken.count(),
       db.appDownload.count(),
+      db.item.count({ where: { status: "PENDING_APPROVAL" } }),
     ]);
 
   const tiles: Tile[] = [
@@ -86,6 +88,13 @@ export default async function AdminPage() {
         "Review reported conversations. Only reported chats can be opened.",
       icon: MessagesSquare,
       badge: `${openChatReports} open`,
+    },
+    {
+      href: "/admin/approvals",
+      title: "Approvals",
+      description: "Review and approve new listings before they go live.",
+      icon: ClipboardCheck,
+      badge: pendingApprovals > 0 ? `${pendingApprovals} pending` : undefined,
     },
     {
       href: "/admin/campuses",

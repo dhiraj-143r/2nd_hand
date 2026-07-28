@@ -31,7 +31,9 @@ enum ItemStatus {
   ACTIVE
   RESERVED
   SOLD
-  HIDDEN // moderation takedown
+  HIDDEN            // moderation takedown
+  PENDING_APPROVAL  // awaiting admin review before going live
+  REJECTED          // admin rejected with a note
 }
 
 enum NotificationType {
@@ -84,6 +86,9 @@ model Campus {
   // Managed from the admin panel per campus.
   requireVerificationToSell Boolean  @default(true)
   verificationMode          CampusVerificationMode @default(EMAIL)
+  // When true, new listings on this campus must be approved by an admin
+  // before they appear in browse. Managed from the admin panel per campus.
+  requireApprovalToList      Boolean  @default(false)
   whatsappNewItemAlerts     Boolean  @default(true)
   whatsappMessageAlerts     Boolean  @default(true)
   createdAt    DateTime @default(now())
@@ -205,6 +210,9 @@ model Item {
   // buyers. Incremented by POST /api/items/:id/share (unauthenticated allowed).
   shareCount  Int        @default(0)
   status      ItemStatus @default(ACTIVE)
+  // Admin approval fields — populated when the campus requires approval.
+  approvalNote  String?    // admin rejection reason shown to seller
+  reviewedAt    DateTime?  // when admin approved/rejected
   createdAt   DateTime   @default(now())
   updatedAt   DateTime   @updatedAt
   soldAt      DateTime?

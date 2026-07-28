@@ -29,7 +29,7 @@ export function SummaryCard({
       imageUrl={item.coverUrl ?? `https://picsum.photos/seed/${item.id}/800/600`}
       condition={item.condition}
       createdAt={item.createdAt}
-      status={item.status === "HIDDEN" ? "ACTIVE" : item.status}
+      status={item.status === "ACTIVE" || item.status === "RESERVED" || item.status === "SOLD" ? item.status : "ACTIVE"}
       favoriteCount={item.favoriteCount}
       favorited={favorited}
       sizes={sizes}

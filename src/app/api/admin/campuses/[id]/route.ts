@@ -37,6 +37,7 @@ const patchSchema = z
     active: z.boolean().optional(),
     visibleCampusIds: z.array(z.string().min(1)).max(50).optional(),
     requireVerificationToSell: z.boolean().optional(),
+    requireApprovalToList: z.boolean().optional(),
     whatsappNewItemAlerts: z.boolean().optional(),
     whatsappMessageAlerts: z.boolean().optional(),
   })
@@ -66,6 +67,7 @@ export async function PATCH(req: Request, { params }: RouteContext) {
       active?: boolean;
       visibleCampusIds?: string[];
       requireVerificationToSell?: boolean;
+      requireApprovalToList?: boolean;
       whatsappNewItemAlerts?: boolean;
       whatsappMessageAlerts?: boolean;
     } = {};
@@ -74,6 +76,9 @@ export async function PATCH(req: Request, { params }: RouteContext) {
     if (parsed.data.active !== undefined) data.active = parsed.data.active;
     if (parsed.data.requireVerificationToSell !== undefined) {
       data.requireVerificationToSell = parsed.data.requireVerificationToSell;
+    }
+    if (parsed.data.requireApprovalToList !== undefined) {
+      data.requireApprovalToList = parsed.data.requireApprovalToList;
     }
     if (parsed.data.whatsappNewItemAlerts !== undefined) {
       data.whatsappNewItemAlerts = parsed.data.whatsappNewItemAlerts;
@@ -117,6 +122,7 @@ export async function PATCH(req: Request, { params }: RouteContext) {
         active: true,
         visibleCampusIds: true,
         requireVerificationToSell: true,
+        requireApprovalToList: true,
         whatsappNewItemAlerts: true,
         whatsappMessageAlerts: true,
       },

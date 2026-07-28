@@ -90,9 +90,18 @@ export async function PATCH(req: Request, { params }: RouteContext) {
           data: images.map((url, position) => ({ itemId: id, url, position })),
         });
       }
+
+      // If the item was rejected, resubmit for approval on edit.
+      const statusUpdate: Record<string, unknown> = { ...fields };
+      if (existing.status === "REJECTED") {
+        statusUpdate.status = "PENDING_APPROVAL";
+        statusUpdate.approvalNote = null;
+        statusUpdate.reviewedAt = null;
+      }
+
       return tx.item.update({
         where: { id },
-        data: fields,
+        data: statusUpdate,
         include: { images: { orderBy: { position: "asc" } } },
       });
     });

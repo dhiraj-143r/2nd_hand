@@ -10,7 +10,7 @@
 import * as React from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ArrowLeft, ArrowRight, CheckCircle2, Loader2, PartyPopper } from "lucide-react";
+import { ArrowLeft, ArrowRight, CheckCircle2, Clock, Loader2, PartyPopper } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
@@ -95,6 +95,7 @@ export function SellForm({ seller, mode = "create", initialItem }: SellFormProps
   const [formError, setFormError] = React.useState<string | null>(null);
   const [submitting, setSubmitting] = React.useState(false);
   const [publishedId, setPublishedId] = React.useState<string | null>(null);
+  const [pendingApproval, setPendingApproval] = React.useState(false);
 
   const onDetailChange = (field: keyof ItemDetailsState, value: string) => {
     setDetails((prev) => ({ ...prev, [field]: value }));
@@ -214,6 +215,10 @@ export function SellForm({ seller, mode = "create", initialItem }: SellFormProps
         return;
       }
       setPublishedId(json.data.item.id);
+      // Check if the API flagged this item as pending approval
+      if ((json.data as any).pendingApproval) {
+        setPendingApproval(true);
+      }
       window.scrollTo({ top: 0 });
     } catch {
       setFormError("Network error — your listing was not published. Try again.");
@@ -231,6 +236,7 @@ export function SellForm({ seller, mode = "create", initialItem }: SellFormProps
     setErrors({});
     setFormError(null);
     setStep(0);
+    setPendingApproval(false);
     window.scrollTo({ top: 0 });
   };
 
@@ -239,20 +245,38 @@ export function SellForm({ seller, mode = "create", initialItem }: SellFormProps
     return (
       <div className="mx-auto w-full max-w-md px-4 py-16 text-center">
         <div className="mx-auto flex size-16 items-center justify-center rounded-full bg-primary/10">
-          <PartyPopper className="size-8 text-primary" aria-hidden />
+          {pendingApproval ? (
+            <Clock className="size-8 text-amber-500" aria-hidden />
+          ) : (
+            <PartyPopper className="size-8 text-primary" aria-hidden />
+          )}
         </div>
-        <h1 className="mt-5 text-2xl font-bold text-foreground">You&apos;re live!</h1>
+        <h1 className="mt-5 text-2xl font-bold text-foreground">
+          {pendingApproval ? "Submitted for review" : "You\u0027re live!"}
+        </h1>
         <p className="mt-2 text-sm text-muted-foreground">
-          <span className="font-medium text-foreground">{details.title.trim()}</span>{" "}
-          is now listed at {formatPrice(Number(details.price) * 100)}. Buyers across
-          campus can see it right away.
+          {pendingApproval ? (
+            <>
+              <span className="font-medium text-foreground">{details.title.trim()}</span>{" "}
+              has been submitted and will be reviewed by the admin. It will go live
+              once approved.
+            </>
+          ) : (
+            <>
+              <span className="font-medium text-foreground">{details.title.trim()}</span>{" "}
+              is now listed at {formatPrice(Number(details.price) * 100)}. Buyers across
+              campus can see it right away.
+            </>
+          )}
         </p>
         <div className="mt-8 flex flex-col gap-2">
-          <Button
-            size="lg"
-            render={<Link href={`/items/${publishedId}`}>View listing</Link>}
-          />
-          <Button variant="outline" size="lg" onClick={resetForAnother}>
+          {!pendingApproval && (
+            <Button
+              size="lg"
+              render={<Link href={`/items/${publishedId}`}>View listing</Link>}
+            />
+          )}
+          <Button variant={pendingApproval ? "default" : "outline"} size="lg" onClick={resetForAnother}>
             List another item
           </Button>
           <Button variant="ghost" render={<Link href="/my-listings">Go to my listings</Link>} />

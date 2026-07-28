@@ -45,6 +45,16 @@ export async function POST(req: Request) {
     const { title, description, price, category, condition, images, videoUrl } =
       parsed.data;
 
+    // Determine if this listing needs admin approval before going live.
+    let needsApproval = false;
+    if (user.campusId) {
+      const campusSettings = await db.campus.findUnique({
+        where: { id: user.campusId },
+        select: { requireApprovalToList: true },
+      });
+      if (campusSettings?.requireApprovalToList) needsApproval = true;
+    }
+
     const item = await db.item.create({
       data: {
         sellerId: user.id,
@@ -57,6 +67,7 @@ export async function POST(req: Request) {
         category,
         condition,
         videoUrl: videoUrl ?? null,
+        status: needsApproval ? "PENDING_APPROVAL" : "ACTIVE",
         images: {
           create: images.map((url, position) => ({ url, position })),
         },
@@ -65,11 +76,14 @@ export async function POST(req: Request) {
     });
 
     // Fire-and-forget: alert opted-in users. Never blocks or fails publish.
-    void alertUsersOfNewItem(item).catch((err) =>
-      console.error("[items] new-item alert fanout failed:", err)
-    );
+    // Skip alerts for items that are pending approval — they aren't live yet.
+    if (!needsApproval) {
+      void alertUsersOfNewItem(item).catch((err) =>
+        console.error("[items] new-item alert fanout failed:", err)
+      );
+    }
 
-    return ok({ item }, { status: 201 });
+    return ok({ item, pendingApproval: needsApproval }, { status: 201 });
   } catch (err) {
     return handleRouteError(err);
   }
