@@ -72,7 +72,7 @@ export async function scanBarcode(
 
     // zxing-wasm expects ImageData-like object with RGBA data.
     const rgba = new Uint8ClampedArray(image.bitmap.data);
-    const imageData = { data: rgba, width, height };
+    const imageData = { data: rgba, width, height, colorSpace: "srgb" as PredefinedColorSpace };
 
     const results = await readBarcodesFromImageData(imageData, {
       tryHarder: true,
