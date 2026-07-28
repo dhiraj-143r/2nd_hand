@@ -11,7 +11,7 @@
  * <video> preview with a remove button is shown.
  */
 import * as React from "react";
-import { AlertCircle, Film, Loader2, X } from "lucide-react";
+import { AlertCircle, Camera, Film, Loader2, X } from "lucide-react";
 
 import { cn } from "@/lib/utils";
 import {
@@ -93,6 +93,7 @@ function postFallback(
 
 export function VideoUploader({ value, onChange, onBusyChange }: VideoUploaderProps) {
   const inputRef = React.useRef<HTMLInputElement>(null);
+  const cameraRef = React.useRef<HTMLInputElement>(null);
   const [status, setStatus] = React.useState<Status>("idle");
   const [progress, setProgress] = React.useState(0);
   const [error, setError] = React.useState<string | null>(null);
@@ -177,12 +178,27 @@ export function VideoUploader({ value, onChange, onBusyChange }: VideoUploaderPr
 
   return (
     <div className="space-y-2">
+      {/* Gallery file picker */}
       <input
         ref={inputRef}
         type="file"
         accept={VIDEO_ACCEPT}
         className="sr-only"
-        aria-label="Choose a video"
+        aria-label="Choose a video from gallery"
+        onChange={(e) => {
+          const file = e.target.files?.[0];
+          if (file) void upload(file);
+          e.target.value = "";
+        }}
+      />
+      {/* Camera video recording (mobile) */}
+      <input
+        ref={cameraRef}
+        type="file"
+        accept="video/*"
+        capture="environment"
+        className="sr-only"
+        aria-label="Record a video"
         onChange={(e) => {
           const file = e.target.files?.[0];
           if (file) void upload(file);
@@ -209,17 +225,9 @@ export function VideoUploader({ value, onChange, onBusyChange }: VideoUploaderPr
           </button>
         </div>
       ) : (
-        <button
-          type="button"
-          onClick={() => inputRef.current?.click()}
-          disabled={uploading}
-          className={cn(
-            "flex min-h-28 w-full flex-col items-center justify-center gap-2 rounded-xl border-2 border-dashed border-border bg-muted/40 px-6 py-6 text-center transition-colors outline-none hover:border-primary/50 hover:bg-primary/5 focus-visible:ring-3 focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-70",
-            status === "error" && "border-destructive"
-          )}
-        >
+        <div className="space-y-2">
           {uploading ? (
-            <>
+            <div className="flex min-h-28 w-full flex-col items-center justify-center gap-2 rounded-xl border-2 border-dashed border-border bg-muted/40 px-6 py-6 text-center">
               <Loader2 className="size-6 animate-spin text-primary" aria-hidden />
               <span className="text-sm font-medium text-foreground">
                 Uploading… {progress}%
@@ -230,21 +238,41 @@ export function VideoUploader({ value, onChange, onBusyChange }: VideoUploaderPr
                   style={{ width: `${progress}%` }}
                 />
               </span>
-            </>
+            </div>
           ) : (
-            <>
-              <span className="flex size-10 items-center justify-center rounded-full bg-primary/10 text-primary">
-                <Film className="size-5" aria-hidden />
-              </span>
+            <div
+              className={cn(
+                "flex min-h-28 w-full flex-col items-center justify-center gap-3 rounded-xl border-2 border-dashed border-border bg-muted/40 px-6 py-6 text-center transition-colors",
+                status === "error" && "border-destructive"
+              )}
+            >
               <span className="text-sm font-medium text-foreground">
                 Add a video (optional)
               </span>
+              <div className="flex gap-3">
+                <button
+                  type="button"
+                  onClick={() => cameraRef.current?.click()}
+                  className="flex flex-col items-center gap-1.5 rounded-xl border border-border bg-background px-5 py-3 text-foreground shadow-sm transition-colors outline-none hover:border-primary/50 hover:bg-primary/5 focus-visible:ring-3 focus-visible:ring-ring/50"
+                >
+                  <Camera className="size-5 text-primary" aria-hidden />
+                  <span className="text-xs font-medium">Record</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => inputRef.current?.click()}
+                  className="flex flex-col items-center gap-1.5 rounded-xl border border-border bg-background px-5 py-3 text-foreground shadow-sm transition-colors outline-none hover:border-primary/50 hover:bg-primary/5 focus-visible:ring-3 focus-visible:ring-ring/50"
+                >
+                  <Film className="size-5 text-primary" aria-hidden />
+                  <span className="text-xs font-medium">Gallery</span>
+                </button>
+              </div>
               <span className="text-xs text-muted-foreground">
                 MP4, WebM or MOV · up to 50 MB
               </span>
-            </>
+            </div>
           )}
-        </button>
+        </div>
       )}
 
       {error && (

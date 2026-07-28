@@ -12,6 +12,7 @@ import {
   AlertCircle,
   ArrowLeft,
   ArrowRight,
+  Camera,
   ImagePlus,
   Loader2,
   RotateCcw,
@@ -91,6 +92,7 @@ interface PhotoUploaderProps {
 
 export function PhotoUploader({ photos, setPhotos, error }: PhotoUploaderProps) {
   const inputRef = React.useRef<HTMLInputElement>(null);
+  const cameraRef = React.useRef<HTMLInputElement>(null);
   const dragFrom = React.useRef<number | null>(null);
   const [dragActive, setDragActive] = React.useState(false);
   const [rejected, setRejected] = React.useState<string | null>(null);
@@ -180,23 +182,35 @@ export function PhotoUploader({ photos, setPhotos, error }: PhotoUploaderProps) 
 
   return (
     <div className="space-y-3">
+      {/* Gallery file picker */}
       <input
         ref={inputRef}
         type="file"
         accept={ACCEPTED_TYPES.join(",")}
         multiple
         className="sr-only"
-        aria-label="Choose photos"
+        aria-label="Choose photos from gallery"
         onChange={(e) => {
           if (e.target.files?.length) addFiles(Array.from(e.target.files));
           e.target.value = ""; // allow re-selecting the same file
         }}
       />
+      {/* Camera capture (mobile) */}
+      <input
+        ref={cameraRef}
+        type="file"
+        accept="image/*"
+        capture="environment"
+        className="sr-only"
+        aria-label="Take a photo"
+        onChange={(e) => {
+          if (e.target.files?.length) addFiles(Array.from(e.target.files));
+          e.target.value = "";
+        }}
+      />
 
       {photos.length === 0 ? (
-        <button
-          type="button"
-          onClick={() => inputRef.current?.click()}
+        <div
           onDragOver={(e) => {
             e.preventDefault();
             setDragActive(true);
@@ -208,20 +222,35 @@ export function PhotoUploader({ photos, setPhotos, error }: PhotoUploaderProps) 
             addFiles(Array.from(e.dataTransfer.files));
           }}
           className={cn(
-            "flex min-h-52 w-full flex-col items-center justify-center gap-3 rounded-2xl border-2 border-dashed border-border bg-muted/40 px-6 py-10 text-center transition-colors outline-none hover:border-primary/50 hover:bg-primary/5 focus-visible:ring-3 focus-visible:ring-ring/50",
+            "flex min-h-52 w-full flex-col items-center justify-center gap-4 rounded-2xl border-2 border-dashed border-border bg-muted/40 px-6 py-10 text-center transition-colors",
             dragActive && "border-primary bg-primary/10"
           )}
         >
-          <span className="flex size-12 items-center justify-center rounded-full bg-primary/10 text-primary">
-            <ImagePlus className="size-6" aria-hidden />
-          </span>
           <span className="text-sm font-medium text-foreground">
-            Tap to add photos <span className="hidden sm:inline">or drag them here</span>
+            Add photos <span className="hidden sm:inline">or drag them here</span>
           </span>
+          <div className="flex gap-3">
+            <button
+              type="button"
+              onClick={() => cameraRef.current?.click()}
+              className="flex flex-col items-center gap-1.5 rounded-xl border border-border bg-background px-5 py-3 text-foreground shadow-sm transition-colors outline-none hover:border-primary/50 hover:bg-primary/5 focus-visible:ring-3 focus-visible:ring-ring/50"
+            >
+              <Camera className="size-6 text-primary" aria-hidden />
+              <span className="text-xs font-medium">Camera</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => inputRef.current?.click()}
+              className="flex flex-col items-center gap-1.5 rounded-xl border border-border bg-background px-5 py-3 text-foreground shadow-sm transition-colors outline-none hover:border-primary/50 hover:bg-primary/5 focus-visible:ring-3 focus-visible:ring-ring/50"
+            >
+              <ImagePlus className="size-6 text-primary" aria-hidden />
+              <span className="text-xs font-medium">Gallery</span>
+            </button>
+          </div>
           <span className="text-xs text-muted-foreground">
             JPEG, PNG or WebP · up to {MAX_IMAGES} photos · first photo becomes the cover
           </span>
-        </button>
+        </div>
       ) : (
         <div
           onDragOver={(e) => e.preventDefault()}
@@ -333,28 +362,39 @@ export function PhotoUploader({ photos, setPhotos, error }: PhotoUploaderProps) 
           ))}
 
           {canAddMore && (
-            <button
-              type="button"
-              onClick={() => inputRef.current?.click()}
-              onDragOver={(e) => {
-                e.preventDefault();
-                setDragActive(true);
-              }}
-              onDragLeave={() => setDragActive(false)}
-              onDrop={(e) => {
-                e.preventDefault();
-                setDragActive(false);
-                addFiles(Array.from(e.dataTransfer.files));
-              }}
-              aria-label="Add more photos"
-              className={cn(
-                "flex aspect-square flex-col items-center justify-center gap-1 rounded-xl border-2 border-dashed border-border text-muted-foreground transition-colors outline-none hover:border-primary/50 hover:text-primary focus-visible:ring-3 focus-visible:ring-ring/50",
-                dragActive && "border-primary text-primary"
-              )}
-            >
-              <ImagePlus className="size-5" aria-hidden />
-              <span className="text-[11px] font-medium">Add</span>
-            </button>
+            <>
+              <button
+                type="button"
+                onClick={() => cameraRef.current?.click()}
+                aria-label="Take a photo"
+                className="flex aspect-square flex-col items-center justify-center gap-1 rounded-xl border-2 border-dashed border-border text-muted-foreground transition-colors outline-none hover:border-primary/50 hover:text-primary focus-visible:ring-3 focus-visible:ring-ring/50"
+              >
+                <Camera className="size-5" aria-hidden />
+                <span className="text-[10px] font-medium">Camera</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => inputRef.current?.click()}
+                onDragOver={(e) => {
+                  e.preventDefault();
+                  setDragActive(true);
+                }}
+                onDragLeave={() => setDragActive(false)}
+                onDrop={(e) => {
+                  e.preventDefault();
+                  setDragActive(false);
+                  addFiles(Array.from(e.dataTransfer.files));
+                }}
+                aria-label="Add more photos from gallery"
+                className={cn(
+                  "flex aspect-square flex-col items-center justify-center gap-1 rounded-xl border-2 border-dashed border-border text-muted-foreground transition-colors outline-none hover:border-primary/50 hover:text-primary focus-visible:ring-3 focus-visible:ring-ring/50",
+                  dragActive && "border-primary text-primary"
+                )}
+              >
+                <ImagePlus className="size-5" aria-hidden />
+                <span className="text-[10px] font-medium">Gallery</span>
+              </button>
+            </>
           )}
         </div>
       )}
