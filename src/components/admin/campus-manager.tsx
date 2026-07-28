@@ -199,7 +199,6 @@ function CampusCard({
     active !== campus.active ||
     !sameSet(visible, campus.visibleCampusIds) ||
     requireVerify !== campus.requireVerificationToSell ||
-    requireApproval !== campus.requireApprovalToList ||
     waNewItem !== campus.whatsappNewItemAlerts ||
     waMessage !== campus.whatsappMessageAlerts;
 
@@ -342,7 +341,7 @@ function CampusCard({
         />
       </div>
 
-      {/* Listing approval toggle */}
+      {/* Listing approval toggle — auto-saves on change */}
       <div className="flex items-center justify-between gap-3 rounded-lg bg-muted/50 p-3">
         <div className="min-w-0">
           <p className="text-sm font-medium">Require admin approval to list</p>
@@ -354,9 +353,28 @@ function CampusCard({
         <Switch
           id={`approval-${campus.id}`}
           checked={requireApproval}
-          onCheckedChange={(v) => {
-            setSaved(false);
+          disabled={busy}
+          onCheckedChange={async (v) => {
             setRequireApproval(v);
+            setBusy(true);
+            try {
+              const res = await fetch(`/api/admin/campuses/${campus.id}`, {
+                method: "PATCH",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ requireApprovalToList: v }),
+              });
+              const json = await res.json().catch(() => null);
+              if (!res.ok || !json?.success) {
+                setRequireApproval(!v); // revert on failure
+                setError("Could not save approval setting.");
+              }
+              startTransition(() => router.refresh());
+            } catch {
+              setRequireApproval(!v);
+              setError("Network error saving approval setting.");
+            } finally {
+              setBusy(false);
+            }
           }}
         />
       </div>
