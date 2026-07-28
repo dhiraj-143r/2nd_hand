@@ -19,6 +19,7 @@ import {
 } from "@/lib/auth/jwt";
 import { ACCESS_COOKIE, REFRESH_COOKIE, GUEST_CAMPUS_COOKIE } from "@/lib/auth/cookies";
 import { getPublicOrigin } from "@/lib/http";
+import { clientIp, globalApiLimiter } from "@/lib/rate-limit";
 
 const isProd = process.env.NODE_ENV === "production";
 
@@ -50,6 +51,21 @@ function isPublicBrowse(pathname: string): boolean {
 
 export async function middleware(req: NextRequest) {
   const { pathname, search } = req.nextUrl;
+
+  // ── Global rate limit on API routes (100 req/min/IP) ──
+  // Backstop: prevents any single IP from overwhelming the server regardless
+  // of which endpoint they target. Individual routes have tighter per-user
+  // limits; this catches abuse that bypasses those (unauthenticated spam, etc).
+  if (pathname.startsWith("/api/") && !pathname.startsWith("/api/health")) {
+    const ip = clientIp(req);
+    const rl = await globalApiLimiter.limit(`global:${ip}`);
+    if (!rl.success) {
+      return NextResponse.json(
+        { success: false, error: { code: "RATE_LIMITED", message: "Too many requests. Please slow down." } },
+        { status: 429, headers: { "Retry-After": String(rl.retryAfterSeconds) } }
+      );
+    }
+  }
 
   const token = req.cookies.get(ACCESS_COOKIE)?.value;
   const payload = token ? await verifyAccessToken(token) : null;
@@ -120,8 +136,8 @@ export async function middleware(req: NextRequest) {
 }
 
 export const config = {
-  // Tight matcher: only protected app pages. Public pages, /api and static
-  // assets never pass through this middleware.
+  // Tight matcher: protected app pages + API routes. Static assets
+  // (/_next/static, /_next/image, favicon) never pass through this middleware.
   matcher: [
     "/sell/:path*",
     "/chats/:path*",
@@ -139,5 +155,8 @@ export const config = {
     "/",
     "/browse/:path*",
     "/items/:path*",
+
+    // API routes — the global rate limiter fires here.
+    "/api/:path*",
   ],
 };

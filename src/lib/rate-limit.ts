@@ -234,3 +234,15 @@ export function clientIp(req: Request): string {
   if (fwd) return fwd.split(",")[0].trim();
   return req.headers.get("x-real-ip") ?? "unknown";
 }
+
+/**
+ * Global API rate limiter — 100 requests / minute / IP.
+ *
+ * Protects ALL API endpoints against brute-force abuse, not just auth. Without
+ * this, someone could hammer /api/items, /api/conversations, /api/browse etc.
+ * with thousands of requests per second. Individual endpoints have tighter
+ * per-user limits above; this is the backstop that prevents a single IP from
+ * overwhelming the server regardless of which endpoints they hit.
+ */
+export const globalApiLimiter = shared("global-api", 100, MINUTE);
+

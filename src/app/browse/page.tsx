@@ -28,6 +28,12 @@ export const metadata: Metadata = {
     "Browse second-hand campus essentials — books, cycles, electronics, furniture and more from students on your campus.",
 };
 
+/**
+ * Every browse request is personalized (campus-scoped, filtered, sorted) — we
+ * must NEVER serve a cached page from one campus to another campus's students.
+ */
+export const dynamic = "force-dynamic";
+
 type BrowsePageProps = {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 };

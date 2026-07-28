@@ -13,7 +13,36 @@ const securityHeaders = [
   // Send only the origin as referrer to other sites.
   { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
   // We don't use these device APIs — block them outright.
-  { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=()" },
+  {
+    key: "Permissions-Policy",
+    value:
+      "camera=(), microphone=(), geolocation=(), accelerometer=(), gyroscope=(), magnetometer=(), usb=(), payment=(), autoplay=(self)",
+  },
+  // Force HTTPS for 1 year; includeSubDomains covers www. and future subdomains.
+  // The ALB terminates TLS, but HSTS tells browsers to ALWAYS use HTTPS — even
+  // if the user types http:// or clicks an http:// link. Prevents SSL stripping.
+  {
+    key: "Strict-Transport-Security",
+    value: "max-age=31536000; includeSubDomains",
+  },
+  // Basic CSP: restrict scripts/styles to same-origin + Google Analytics, block
+  // object/embed, allow images from our S3/CDN + data URIs (for inline previews).
+  {
+    key: "Content-Security-Policy",
+    value: [
+      "default-src 'self'",
+      "script-src 'self' 'unsafe-inline' 'unsafe-eval' https://www.googletagmanager.com https://www.google-analytics.com",
+      "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
+      "font-src 'self' https://fonts.gstatic.com",
+      "img-src 'self' data: blob: https://*.s3.amazonaws.com https://*.s3.*.amazonaws.com https://*.cloudfront.net https://*.googleusercontent.com https://www.google-analytics.com",
+      "media-src 'self' blob: https://*.s3.amazonaws.com https://*.s3.*.amazonaws.com https://*.cloudfront.net",
+      "connect-src 'self' https://www.google-analytics.com https://www.googletagmanager.com https://accounts.google.com https://*.s3.amazonaws.com https://*.s3.*.amazonaws.com",
+      "frame-src 'self' https://accounts.google.com",
+      "object-src 'none'",
+      "base-uri 'self'",
+      "form-action 'self'",
+    ].join("; "),
+  },
 ];
 
 const nextConfig: NextConfig = {

@@ -1,4 +1,5 @@
 import { db } from "@/lib/db";
+import { cached } from "@/lib/cache";
 import { getCurrentUser } from "@/lib/auth/session";
 
 interface GreetingData {
@@ -33,11 +34,13 @@ export async function PersonalizedGreeting() {
     return <DefaultGreeting />;
   }
 
-  // Check if greetings are enabled
-  let config = await db.siteConfig.findUnique({
-    where: { id: "global" },
-    select: { greetingEnabled: true },
-  });
+  // Check if greetings are enabled (cached — admin setting changes rarely)
+  const config = await cached("siteConfig:greeting", () =>
+    db.siteConfig.findUnique({
+      where: { id: "global" },
+      select: { greetingEnabled: true },
+    })
+  );
   if (!config?.greetingEnabled) {
     return <DefaultGreeting />;
   }
@@ -54,11 +57,13 @@ export async function PersonalizedGreeting() {
     },
   });
 
-  // Find matching greeting template
-  const templates = await db.greetingTemplate.findMany({
-    where: { timeSlot, active: true },
-    orderBy: { priority: "desc" },
-  });
+  // Find matching greeting template (cached — admin templates change rarely)
+  const templates = await cached(`greetings:${timeSlot}`, () =>
+    db.greetingTemplate.findMany({
+      where: { timeSlot, active: true },
+      orderBy: { priority: "desc" },
+    })
+  );
 
   if (templates.length === 0) {
     return <DefaultGreeting name={firstName} count={newItemsCount} />;

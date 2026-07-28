@@ -3,6 +3,7 @@ import { MessageCircle } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { db } from "@/lib/db";
+import { cached } from "@/lib/cache";
 import { DealCountdown } from "@/components/marketing/deal-countdown";
 
 /**
@@ -13,33 +14,38 @@ import { DealCountdown } from "@/components/marketing/deal-countdown";
 export async function DealOfDay({ campusId }: { campusId?: string | null }) {
   const now = new Date();
 
-  const deal = await db.dealOfDay.findFirst({
-    where: {
-      active: true,
-      expiresAt: { gt: now },
-      ...(campusId
-        ? { OR: [{ campusId: null }, { campusId }] }
-        : {}),
-    },
-    include: {
-      item: {
-        select: {
-          id: true,
-          title: true,
-          price: true,
-          status: true,
-          sellerId: true,
-          seller: { select: { name: true } },
-          images: {
-            select: { url: true },
-            orderBy: { position: "asc" as const },
-            take: 1,
+  // Cache key includes campusId so each campus gets its own cached deal.
+  // 60s TTL — deals are admin-managed, change at most once per day.
+  const cacheKey = `deal:${campusId ?? "global"}`;
+  const deal = await cached(cacheKey, () =>
+    db.dealOfDay.findFirst({
+      where: {
+        active: true,
+        expiresAt: { gt: now },
+        ...(campusId
+          ? { OR: [{ campusId: null }, { campusId }] }
+          : {}),
+      },
+      include: {
+        item: {
+          select: {
+            id: true,
+            title: true,
+            price: true,
+            status: true,
+            sellerId: true,
+            seller: { select: { name: true } },
+            images: {
+              select: { url: true },
+              orderBy: { position: "asc" as const },
+              take: 1,
+            },
           },
         },
       },
-    },
-    orderBy: { createdAt: "desc" },
-  });
+      orderBy: { createdAt: "desc" },
+    })
+  );
 
   if (!deal || deal.item.status !== "ACTIVE") return null;
 

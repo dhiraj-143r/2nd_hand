@@ -39,6 +39,9 @@ yarn-error.log*
 # env files (can opt-in for committing if needed)
 .env*
 
+# Production deployment config (contains secrets — never commit)
+apprunner-update.json
+
 # vercel
 .vercel
 
