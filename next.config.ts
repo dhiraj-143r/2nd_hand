@@ -45,7 +45,26 @@ const nextConfig: NextConfig = {
     ],
   },
   async headers() {
-    return [{ source: "/(.*)", headers: securityHeaders }];
+    return [
+      // Security headers on every response
+      { source: "/(.*)", headers: securityHeaders },
+      // Dynamic pages (HTML): always revalidate with the server so WebView
+      // users see fresh content immediately after a deploy. "no-cache" means
+      // "always check with the server" — the browser CAN cache, but must
+      // revalidate before using the cached version. This is NOT the same as
+      // "no-store" which would prevent caching entirely.
+      {
+        source: "/((?!_next/static|_next/image|favicon.ico|icons|splash).*)",
+        headers: [
+          {
+            key: "Cache-Control",
+            value: "no-cache, no-store, must-revalidate",
+          },
+          { key: "Pragma", value: "no-cache" },
+          { key: "Expires", value: "0" },
+        ],
+      },
+    ];
   },
 };
 
