@@ -469,21 +469,21 @@ function SignupFlow() {
 
           <div className="flex flex-col gap-1.5">
             <Label htmlFor="phone">
-              WhatsApp number{" "}
+              WhatsApp Number{" "}
               <span className="font-normal text-muted-foreground">(optional)</span>
             </Label>
             <Input
               id="phone"
               type="tel"
               inputMode="numeric"
-              placeholder="e.g. 98765 43210"
+              placeholder="+91 98765 43210"
               value={phone}
               onChange={(e) => setPhone(e.target.value)}
               aria-invalid={!!fieldErrors.phone}
             />
             <p className="text-xs text-muted-foreground">
-              Get a WhatsApp ping when new items are posted. Never shown to
-              other students — manage anytime in your profile.
+              Items with WhatsApp sell 3× faster. Get pinged instantly when
+              a buyer messages you. Never shared — manage anytime.
             </p>
             {fieldErrors.phone && (
               <p className="text-xs text-destructive">{fieldErrors.phone}</p>

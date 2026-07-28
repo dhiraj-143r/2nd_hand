@@ -65,6 +65,17 @@ export default async function SellPage() {
     }
   }
 
-  return <SellForm seller={{ name: user.name, hostel: user.hostel }} />;
+  // Fetch the seller's phone to decide whether to show the WhatsApp nudge.
+  const sellerProfile = await db.user.findUnique({
+    where: { id: user.id },
+    select: { phone: true },
+  });
+
+  return (
+    <SellForm
+      seller={{ name: user.name, hostel: user.hostel }}
+      sellerPhone={sellerProfile?.phone}
+    />
+  );
 }
 

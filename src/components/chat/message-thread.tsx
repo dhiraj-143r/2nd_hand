@@ -11,6 +11,7 @@ import { ArrowDown, RotateCcw, SendHorizontal, X } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { useConversation, type UiMessage } from "@/components/chat/use-conversation";
+import { WhatsappNudge } from "@/components/whatsapp-nudge";
 import type { ChatMessage } from "@/lib/conversations";
 import { cn } from "@/lib/utils";
 
@@ -116,12 +117,15 @@ export function MessageThread({
   conversationId,
   viewerId,
   initialMessages,
+  hasPhone,
   disabled,
   disabledReason,
 }: {
   conversationId: string;
   viewerId: string;
   initialMessages: ChatMessage[];
+  /** Whether the viewer already has a phone number (skip nudge if true). */
+  hasPhone?: boolean;
   /** e.g. the item was hidden by moderation */
   disabled?: boolean;
   disabledReason?: string;
@@ -131,6 +135,9 @@ export function MessageThread({
     viewerId,
     initialMessages,
   });
+
+  // Track whether the viewer has sent at least one message in this thread
+  const viewerHasSent = messages.some((m) => m.senderId === viewerId && !m.pending);
 
   const scrollRef = useRef<HTMLDivElement>(null);
   const [draft, setDraft] = useState("");
@@ -220,6 +227,16 @@ export function MessageThread({
             New messages
           </button>
         </div>
+      )}
+
+      {/* Optional WhatsApp nudge — shown only when user has no phone AND has sent a message */}
+      {!hasPhone && viewerHasSent && (
+        <WhatsappNudge
+          variant="inline"
+          hook="Get instant WhatsApp alerts when they reply"
+          dismissKey={`wa-nudge-chat-${conversationId}`}
+          className="mx-3 mb-1"
+        />
       )}
 
       <div className="border-t border-border/70 p-3">

@@ -14,6 +14,7 @@ import { DealOfDay } from "@/components/marketing/deal-of-day";
 import { PersonalizedGreeting } from "@/components/marketing/personalized-greeting";
 import { ActivityToasts } from "@/components/marketing/activity-toasts";
 import { PromoCarousel } from "@/components/marketing/promo-carousel";
+import { WhatsappHomeBanner } from "@/components/marketing/whatsapp-home-banner";
 
 function Hero() {
   return (
@@ -186,6 +187,7 @@ export default async function Home() {
     <>
       <Hero />
       <PromoCarousel campusId={viewer?.campusId} isLoggedIn={!!viewer} />
+      <WhatsappHomeBanner />
       <CategoryRow />
       <DealOfDay campusId={viewer?.campusId} />
       <FreshSection items={items} />

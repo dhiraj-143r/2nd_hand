@@ -35,6 +35,12 @@ export default async function ChatThreadPage({
   const user = await getCurrentUser();
   if (!user) redirect(`/login?next=/chats/${id}`);
 
+  // Check if the user has a phone number for the WhatsApp nudge
+  const userProfile = await db.user.findUnique({
+    where: { id: user.id },
+    select: { phone: true },
+  });
+
   const conversation = await getConversationForUser(id, user.id);
   if (!conversation) notFound();
 
@@ -118,6 +124,7 @@ export default async function ChatThreadPage({
         conversationId={conversation.id}
         viewerId={user.id}
         initialMessages={initialMessages}
+        hasPhone={!!userProfile?.phone}
         disabled={itemHidden}
         disabledReason="This listing is no longer available."
       />

@@ -33,6 +33,7 @@ import {
 } from "@/components/sell/details-step";
 import { PreviewStep } from "@/components/sell/preview-step";
 import { VideoUploader } from "@/components/sell/video-uploader";
+import { WhatsappNudge } from "@/components/whatsapp-nudge";
 
 const STEPS = [
   { key: "photos", label: "Photos" },
@@ -54,6 +55,8 @@ export interface SellFormInitialItem {
 
 interface SellFormProps {
   seller: { name: string; hostel: string | null };
+  /** If the seller already has a WhatsApp number, skip the nudge. */
+  sellerPhone?: string | null;
   mode?: "create" | "edit";
   initialItem?: SellFormInitialItem;
 }
@@ -69,7 +72,7 @@ function stepForField(field: string): number {
   return field.startsWith("images") || field.startsWith("files") ? 0 : 1;
 }
 
-export function SellForm({ seller, mode = "create", initialItem }: SellFormProps) {
+export function SellForm({ seller, sellerPhone, mode = "create", initialItem }: SellFormProps) {
   const router = useRouter();
 
   const [step, setStep] = React.useState(0);
@@ -269,6 +272,17 @@ export function SellForm({ seller, mode = "create", initialItem }: SellFormProps
             </>
           )}
         </p>
+
+        {/* Optional WhatsApp nudge — only if the seller hasn't set one yet */}
+        {!sellerPhone && (
+          <WhatsappNudge
+            variant="card"
+            hook="⚡ Get a WhatsApp ping when someone wants to buy this item"
+            dismissKey="wa-nudge-sell"
+            className="mt-6 text-left"
+          />
+        )}
+
         <div className="mt-8 flex flex-col gap-2">
           {!pendingApproval && (
             <Button
