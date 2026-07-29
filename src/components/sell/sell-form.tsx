@@ -75,28 +75,74 @@ function stepForField(field: string): number {
   return field.startsWith("images") || field.startsWith("files") ? 0 : 1;
 }
 
+/**
+ * Session-storage key for sell-form draft. Survives Capacitor WebView
+ * restarts (e.g. when the OS kills the WebView while the camera is open).
+ */
+const SELL_DRAFT_KEY = "farzii-sell-draft";
+
+interface SellDraft {
+  step: number;
+  /** Only photos with server URLs survive (blob URLs die with the page). */
+  photoUrls: string[];
+  videoUrl: string | null;
+  details: ItemDetailsState;
+  whatsappPhone: string;
+}
+
+function loadDraft(): SellDraft | null {
+  try {
+    const raw = sessionStorage.getItem(SELL_DRAFT_KEY);
+    if (!raw) return null;
+    return JSON.parse(raw) as SellDraft;
+  } catch {
+    return null;
+  }
+}
+
+function saveDraft(draft: SellDraft) {
+  try {
+    sessionStorage.setItem(SELL_DRAFT_KEY, JSON.stringify(draft));
+  } catch {
+    // Storage full or unavailable — ignore silently.
+  }
+}
+
+function clearDraft() {
+  try {
+    sessionStorage.removeItem(SELL_DRAFT_KEY);
+  } catch {}
+}
+
 export function SellForm({ seller, sellerPhone, mode = "create", initialItem }: SellFormProps) {
   const router = useRouter();
 
-  const [step, setStep] = React.useState(0);
-  const [photos, setPhotos] = React.useState<SellPhoto[]>(() =>
-    initialItem ? initialItem.images.map(photoFromUrl) : []
-  );
+  // ---- Restore draft from sessionStorage (survives camera restarts) --------
+  const [draft] = React.useState(() => (mode === "create" && !initialItem ? loadDraft() : null));
+
+  const [step, setStep] = React.useState(draft?.step ?? 0);
+  const [photos, setPhotos] = React.useState<SellPhoto[]>(() => {
+    if (initialItem) return initialItem.images.map(photoFromUrl);
+    if (draft?.photoUrls.length) return draft.photoUrls.map(photoFromUrl);
+    return [];
+  });
   const [videoUrl, setVideoUrl] = React.useState<string | null>(
-    initialItem?.videoUrl ?? null
+    initialItem?.videoUrl ?? draft?.videoUrl ?? null
   );
   const [videoBusy, setVideoBusy] = React.useState(false);
-  const [details, setDetails] = React.useState<ItemDetailsState>(() =>
-    initialItem
-      ? {
-          title: initialItem.title,
-          description: initialItem.description,
-          price: String(initialItem.priceRupees),
-          category: initialItem.category,
-          condition: initialItem.condition,
-        }
-      : EMPTY_DETAILS
-  );
+  const [details, setDetails] = React.useState<ItemDetailsState>(() => {
+    if (initialItem) {
+      return {
+        title: initialItem.title,
+        description: initialItem.description,
+        price: String(initialItem.priceRupees),
+        category: initialItem.category,
+        condition: initialItem.condition,
+      };
+    }
+    if (draft?.details) return draft.details;
+    return EMPTY_DETAILS;
+  });
   const [errors, setErrors] = React.useState<Record<string, string>>({});
   const [formError, setFormError] = React.useState<string | null>(null);
   const [submitting, setSubmitting] = React.useState(false);
@@ -104,8 +150,26 @@ export function SellForm({ seller, sellerPhone, mode = "create", initialItem }: 
   const [pendingApproval, setPendingApproval] = React.useState(false);
 
   // WhatsApp phone — pre-filled from profile, optional, auto-saves on publish
-  const [whatsappPhone, setWhatsappPhone] = React.useState(sellerPhone ?? "");
+  const [whatsappPhone, setWhatsappPhone] = React.useState(
+    sellerPhone ?? draft?.whatsappPhone ?? ""
+  );
   const [phoneSaved, setPhoneSaved] = React.useState(false);
+
+  // ---- Auto-save draft to sessionStorage on every meaningful change --------
+  React.useEffect(() => {
+    // Don't save in edit mode or after publishing
+    if (mode !== "create" || publishedId) return;
+    const uploadedUrls = photos
+      .filter((p) => p.status === "done" && p.url)
+      .map((p) => p.url as string);
+    saveDraft({
+      step,
+      photoUrls: uploadedUrls,
+      videoUrl,
+      details,
+      whatsappPhone,
+    });
+  }, [step, photos, videoUrl, details, whatsappPhone, mode, publishedId]);
 
   const onDetailChange = (field: keyof ItemDetailsState, value: string) => {
     setDetails((prev) => ({ ...prev, [field]: value }));
@@ -235,6 +299,7 @@ export function SellForm({ seller, sellerPhone, mode = "create", initialItem }: 
         return;
       }
       setPublishedId(json.data.item.id);
+      clearDraft();
       // Check if the API flagged this item as pending approval
       if ((json.data as any).pendingApproval) {
         setPendingApproval(true);
@@ -248,6 +313,7 @@ export function SellForm({ seller, sellerPhone, mode = "create", initialItem }: 
   };
 
   const resetForAnother = () => {
+    clearDraft();
     setPublishedId(null);
     setPhotos([]);
     setVideoUrl(null);
