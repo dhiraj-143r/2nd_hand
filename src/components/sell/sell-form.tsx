@@ -406,38 +406,56 @@ export function SellForm({ seller, sellerPhone, mode = "create", initialItem }: 
           />
         )}
 
-        {/* WhatsApp phone field — only shown if seller hasn't set a number yet */}
-        {step === 2 && !sellerPhone && (
+        {/* WhatsApp phone field — always visible on Preview step */}
+        {step === 2 && (
           <section className="mt-5 rounded-xl border border-border bg-card/50 p-4">
             <div className="flex items-start gap-3">
               <div className="flex size-9 shrink-0 items-center justify-center rounded-full bg-green-100 dark:bg-green-900/30">
                 <MessageCircle className="size-4.5 text-green-600 dark:text-green-400" />
               </div>
               <div className="min-w-0 flex-1 space-y-2">
-                <p className="text-sm font-semibold text-foreground">
-                  Add WhatsApp to get instant buyer inquiries
-                </p>
-                <p className="text-xs text-muted-foreground">
-                  Items with WhatsApp sell 3× faster! Completely optional.
-                </p>
-                <div className="flex flex-col gap-1.5">
-                  <Label htmlFor="sell-whatsapp" className="sr-only">
-                    WhatsApp Number
-                  </Label>
-                  <Input
-                    id="sell-whatsapp"
-                    type="tel"
-                    inputMode="numeric"
-                    placeholder="+91 98765 43210"
-                    value={whatsappPhone}
-                    onChange={(e) => setWhatsappPhone(e.target.value)}
-                    className="h-9 text-sm"
-                    maxLength={16}
-                  />
-                  <p className="text-[0.6875rem] text-muted-foreground">
-                    Never shared with buyers. Saved to your profile. Manage anytime.
-                  </p>
-                </div>
+                {sellerPhone ? (
+                  <>
+                    <div className="flex items-center gap-2">
+                      <p className="text-sm font-semibold text-foreground">
+                        WhatsApp alerts enabled
+                      </p>
+                      <span className="inline-flex items-center gap-1 rounded-full bg-green-100 px-2 py-0.5 text-[0.6875rem] font-medium text-green-700 dark:bg-green-900/30 dark:text-green-400">
+                        <CheckCircle2 className="size-3" /> Active
+                      </span>
+                    </div>
+                    <p className="text-xs text-muted-foreground">
+                      Buyers will reach you instantly at <span className="font-medium text-foreground">{sellerPhone}</span>. Manage in your profile.
+                    </p>
+                  </>
+                ) : (
+                  <>
+                    <p className="text-sm font-semibold text-foreground">
+                      Add WhatsApp to get instant buyer inquiries
+                    </p>
+                    <p className="text-xs text-muted-foreground">
+                      Items with WhatsApp sell 3× faster! Completely optional.
+                    </p>
+                    <div className="flex flex-col gap-1.5">
+                      <Label htmlFor="sell-whatsapp" className="sr-only">
+                        WhatsApp Number
+                      </Label>
+                      <Input
+                        id="sell-whatsapp"
+                        type="tel"
+                        inputMode="numeric"
+                        placeholder="+91 98765 43210"
+                        value={whatsappPhone}
+                        onChange={(e) => setWhatsappPhone(e.target.value)}
+                        className="h-9 text-sm"
+                        maxLength={16}
+                      />
+                      <p className="text-[0.6875rem] text-muted-foreground">
+                        Never shared with buyers. Saved to your profile. Manage anytime.
+                      </p>
+                    </div>
+                  </>
+                )}
               </div>
             </div>
           </section>
