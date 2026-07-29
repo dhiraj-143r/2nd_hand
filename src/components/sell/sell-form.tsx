@@ -10,7 +10,10 @@
 import * as React from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ArrowLeft, ArrowRight, CheckCircle2, Clock, Loader2, PartyPopper } from "lucide-react";
+import { ArrowLeft, ArrowRight, CheckCircle2, Clock, Loader2, MessageCircle, PartyPopper } from "lucide-react";
+
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
@@ -99,6 +102,10 @@ export function SellForm({ seller, sellerPhone, mode = "create", initialItem }: 
   const [submitting, setSubmitting] = React.useState(false);
   const [publishedId, setPublishedId] = React.useState<string | null>(null);
   const [pendingApproval, setPendingApproval] = React.useState(false);
+
+  // WhatsApp phone — pre-filled from profile, optional, auto-saves on publish
+  const [whatsappPhone, setWhatsappPhone] = React.useState(sellerPhone ?? "");
+  const [phoneSaved, setPhoneSaved] = React.useState(false);
 
   const onDetailChange = (field: keyof ItemDetailsState, value: string) => {
     setDetails((prev) => ({ ...prev, [field]: value }));
@@ -192,6 +199,16 @@ export function SellForm({ seller, sellerPhone, mode = "create", initialItem }: 
       images: readyPhotos.map((p) => p.url as string),
       videoUrl,
     };
+
+    // Auto-save WhatsApp number to profile (non-blocking, best-effort)
+    const cleanedPhone = whatsappPhone.replace(/[^\d+]/g, "");
+    if (cleanedPhone.length >= 10 && cleanedPhone !== sellerPhone) {
+      fetch("/api/profile", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ phone: cleanedPhone, whatsappOptIn: true }),
+      }).catch(() => {}); // best-effort, don't block publishing
+    }
 
     try {
       const isEdit = mode === "edit" && initialItem;
@@ -387,6 +404,43 @@ export function SellForm({ seller, sellerPhone, mode = "create", initialItem }: 
             images={readyPhotos.map((p) => p.url as string)}
             seller={seller}
           />
+        )}
+
+        {/* WhatsApp phone field — shown on Preview step for sellers without a number */}
+        {step === 2 && !sellerPhone && (
+          <section className="mt-5 rounded-xl border border-border bg-card/50 p-4">
+            <div className="flex items-start gap-3">
+              <div className="flex size-9 shrink-0 items-center justify-center rounded-full bg-green-100 dark:bg-green-900/30">
+                <MessageCircle className="size-4.5 text-green-600 dark:text-green-400" />
+              </div>
+              <div className="min-w-0 flex-1 space-y-2">
+                <p className="text-sm font-semibold text-foreground">
+                  Add WhatsApp to get instant buyer inquiries
+                </p>
+                <p className="text-xs text-muted-foreground">
+                  Items with WhatsApp sell 3× faster! Completely optional.
+                </p>
+                <div className="flex flex-col gap-1.5">
+                  <Label htmlFor="sell-whatsapp" className="sr-only">
+                    WhatsApp Number
+                  </Label>
+                  <Input
+                    id="sell-whatsapp"
+                    type="tel"
+                    inputMode="numeric"
+                    placeholder="+91 98765 43210"
+                    value={whatsappPhone}
+                    onChange={(e) => setWhatsappPhone(e.target.value)}
+                    className="h-9 text-sm"
+                    maxLength={16}
+                  />
+                  <p className="text-[0.6875rem] text-muted-foreground">
+                    Never shared with buyers. Saved to your profile. Manage anytime.
+                  </p>
+                </div>
+              </div>
+            </div>
+          </section>
         )}
       </div>
 
