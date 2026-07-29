@@ -406,8 +406,8 @@ export function SellForm({ seller, sellerPhone, mode = "create", initialItem }: 
           />
         )}
 
-        {/* WhatsApp phone field — always shown on Preview step, pre-filled if they have one */}
-        {step === 2 && (
+        {/* WhatsApp phone field — only shown if seller hasn't set a number yet */}
+        {step === 2 && !sellerPhone && (
           <section className="mt-5 rounded-xl border border-border bg-card/50 p-4">
             <div className="flex items-start gap-3">
               <div className="flex size-9 shrink-0 items-center justify-center rounded-full bg-green-100 dark:bg-green-900/30">
