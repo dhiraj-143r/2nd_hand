@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Bell, MessageCircle, Plus, Search, User } from "lucide-react";
+import { Bell, Megaphone, MessageCircle, Plus, Search, User } from "lucide-react";
 
 import { SearchForm } from "@/components/browse/search-form";
 import { UnreadCountBadge, UnreadDot } from "@/components/layout/nav-badges";
@@ -53,6 +53,14 @@ export function Navbar() {
           >
             <Search aria-hidden />
           </Button>
+          <Button
+            variant="ghost"
+            size="icon"
+            aria-label="Announcements"
+            render={<Link href="/announcements" />}
+          >
+            <Megaphone aria-hidden />
+          </Button>
           <span className="relative">
             <Button
               variant="ghost"
@@ -75,6 +83,14 @@ export function Navbar() {
           <Button render={<Link href="/sell" />}>
             <Plus aria-hidden data-icon="inline-start" />
             Sell
+          </Button>
+          <Button
+            variant="ghost"
+            size="icon"
+            aria-label="Announcements"
+            render={<Link href="/announcements" />}
+          >
+            <Megaphone aria-hidden />
           </Button>
           <span className="relative">
             <Button

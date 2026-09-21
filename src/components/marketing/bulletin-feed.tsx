@@ -74,6 +74,12 @@ export async function BulletinFeed({
         <Badge variant="secondary" className="text-[10px]">
           {bulletins.length}
         </Badge>
+        <Link
+          href="/announcements"
+          className="ml-auto text-xs font-medium text-primary hover:underline"
+        >
+          View all →
+        </Link>
       </div>
 
       <div className="space-y-2.5">
