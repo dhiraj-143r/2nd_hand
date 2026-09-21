@@ -566,3 +566,24 @@ model CampusVerificationRequest {
   @@index([status, createdAt(sort: Desc)])
   @@index([campusId, status])
 }
+
+// ── Bulletins (admin-published announcements with images, links & notes) ──
+model Bulletin {
+  id          String    @id @default(cuid())
+  title       String                    // Announcement headline
+  body        String                    // Rich note / message body
+  images      String[]  @default([])    // Up to 3 uploaded image URLs
+  linkUrl     String?                   // Optional CTA link
+  linkLabel   String?                   // Optional link button text (e.g. "Check it out →")
+  campusId    String?                   // null = all campuses
+  active      Boolean   @default(true)
+  pinned      Boolean   @default(false) // Pinned announcements stay at top
+  publishedAt DateTime  @default(now())
+  expiresAt   DateTime?                 // Auto-hide after this date (null = never)
+  createdById String                    // The admin who created this
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  @@index([active, publishedAt(sort: Desc)])
+  @@index([campusId, active])
+}

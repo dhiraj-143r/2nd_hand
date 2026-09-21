@@ -21,6 +21,7 @@ import { countItems, searchItems } from "@/lib/items-query";
 import { getCurrentUser, isAdmin } from "@/lib/auth/session";
 import { getGuestCampusId } from "@/lib/auth/guest";
 import { listActiveCampuses, resolveVisibleCampusIds } from "@/lib/campus";
+import { BulletinFeed } from "@/components/marketing/bulletin-feed";
 
 export const metadata: Metadata = {
   title: "Browse",
@@ -126,6 +127,9 @@ export default async function BrowsePage({ searchParams }: BrowsePageProps) {
         </aside>
 
         <div className="min-w-0 flex-1">
+          {/* Bulletin announcements — only for logged-in users */}
+          {viewer && <BulletinFeed campusId={viewer.campusId} />}
+
           {/* Toolbar: heading + count + (mobile filters) + sort */}
           <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
             <div>

@@ -73,6 +73,12 @@ const tiles = [
     description: "Upload images & videos for the homepage carousel. Users can skip.",
     icon: Image,
   },
+  {
+    href: "/admin/marketing/bulletins",
+    title: "Bulletins",
+    description: "Publish announcements with images, links & notes. Sends push notifications.",
+    icon: Megaphone,
+  },
 ];
 
 export default async function MarketingHubPage() {
