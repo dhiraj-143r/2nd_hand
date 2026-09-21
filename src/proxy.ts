@@ -37,7 +37,7 @@ const CAMPUS_EXEMPT_PATHS = [
  * Routes that guests (unauthenticated users) may browse freely.
  * Logged-in users still get campus enforcement on these routes.
  */
-const PUBLIC_BROWSE_PATHS = ["/", "/browse", "/items/"];
+const PUBLIC_BROWSE_PATHS = ["/", "/browse", "/items/", "/api/campuses", "/api/guest/", "/api/marketing/", "/announcements"];
 
 function isCampusExempt(pathname: string): boolean {
   return CAMPUS_EXEMPT_PATHS.some((p) => pathname.startsWith(p));
@@ -123,6 +123,11 @@ export async function middleware(req: NextRequest) {
   // Public browsing routes: allow guests through, but they must pick a
   // campus first so items are scoped to their college.
   if (isPublicBrowse(pathname)) {
+    // API routes are always let through — no campus cookie needed.
+    // Pages require a campus cookie so items are scoped to the guest's college.
+    if (pathname.startsWith("/api/")) {
+      return NextResponse.next();
+    }
     const guestCampus = req.cookies.get(GUEST_CAMPUS_COOKIE)?.value;
     if (!guestCampus) {
       const pickerUrl = new URL("/select-campus", getPublicOrigin(req));
