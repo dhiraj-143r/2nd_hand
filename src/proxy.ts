@@ -49,6 +49,10 @@ function isPublicBrowse(pathname: string): boolean {
   );
 }
 
+export async function proxy(req: NextRequest) {
+  return middleware(req);
+}
+
 export async function middleware(req: NextRequest) {
   const { pathname, search } = req.nextUrl;
 

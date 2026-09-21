@@ -33,6 +33,35 @@
           ]
         }
       }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:934055400192:android:10fa72cfa37949a0df19e5",
+        "android_client_info": {
+          "package_name": "com.farzii.app"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "934055400192-pnf0fb1q8lr4bprens9j8oh2b9ah4rok.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyB1pJAbb75XZZSiDKf4WnBq4gkTvgXDw5Q"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "934055400192-pnf0fb1q8lr4bprens9j8oh2b9ah4rok.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
     }
   ],
   "configuration_version": "1"

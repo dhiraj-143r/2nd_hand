@@ -13,7 +13,7 @@
 import { requireUser } from "@/lib/auth/session";
 import { badRequest, fail, handleRouteError, ok, tooManyRequests } from "@/lib/api";
 import { sharedRateLimiter } from "@/lib/rate-limit";
-import { sniffImageType, storage } from "@/lib/storage";
+import { type ImageExt, sniffImageType, storage } from "@/lib/storage";
 import { UPLOAD_MAX_BYTES, UPLOAD_MAX_FILES } from "@/lib/validators/item";
 
 /** 20 file uploads / minute / user */
@@ -51,7 +51,7 @@ export async function POST(req: Request) {
 
     // Validate everything first — reject the whole batch on any bad file so
     // the client never has to clean up half-uploaded state.
-    const validated: { buffer: Buffer; ext: "jpg" | "png" | "webp" }[] = [];
+    const validated: { buffer: Buffer; ext: ImageExt }[] = [];
     for (const [i, file] of files.entries()) {
       if (file.size > UPLOAD_MAX_BYTES) {
         return fail(413, "FILE_TOO_LARGE", "Each image must be 5 MB or smaller", {
@@ -64,8 +64,8 @@ export async function POST(req: Request) {
         return fail(
           415,
           "UNSUPPORTED_MEDIA_TYPE",
-          "Only JPEG, PNG and WebP images are allowed",
-          { fields: { [`files.${i}`]: `${file.name || "file"} is not a valid JPEG/PNG/WebP image` } }
+          "Only JPEG, PNG, WebP, GIF, BMP, TIFF, AVIF and HEIC images are allowed",
+          { fields: { [`files.${i}`]: `${file.name || "file"} is not a supported image format` } }
         );
       }
       validated.push({ buffer, ext: sniffed.ext });

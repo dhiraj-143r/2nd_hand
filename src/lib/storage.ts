@@ -16,7 +16,7 @@ import {
 } from "@aws-sdk/client-s3";
 import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
 
-export type ImageExt = "jpg" | "png" | "webp";
+export type ImageExt = "jpg" | "png" | "webp" | "gif" | "bmp" | "tiff" | "avif" | "heic";
 export type VideoExt = "mp4" | "webm" | "mov";
 /** Any extension our storage layer knows how to persist. */
 export type UploadExt = ImageExt | VideoExt;
@@ -30,6 +30,11 @@ const MIME_BY_EXT = {
   jpg: "image/jpeg",
   png: "image/png",
   webp: "image/webp",
+  gif: "image/gif",
+  bmp: "image/bmp",
+  tiff: "image/tiff",
+  avif: "image/avif",
+  heic: "image/heic",
   mp4: "video/mp4",
   webm: "video/webm",
   mov: "video/quicktime",
@@ -229,24 +234,63 @@ export const storage: StorageProvider =
 
 export interface SniffedImage {
   ext: ImageExt;
-  mime: "image/jpeg" | "image/png" | "image/webp";
+  mime: (typeof MIME_BY_EXT)[ImageExt];
 }
 
-/** Identify jpeg/png/webp by magic bytes; returns null for anything else. */
+/**
+ * Identify image format by magic bytes.
+ * Supports: JPEG, PNG, WebP, GIF, BMP, TIFF, AVIF, HEIC/HEIF.
+ * Returns null for anything else.
+ */
 export function sniffImageType(buf: Buffer): SniffedImage | null {
+  // JPEG: FF D8 FF
   if (buf.length >= 3 && buf[0] === 0xff && buf[1] === 0xd8 && buf[2] === 0xff) {
     return { ext: "jpg", mime: MIME_BY_EXT.jpg };
   }
+  // PNG: 89 50 4E 47 0D 0A 1A 0A
   const PNG = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a];
   if (buf.length >= 8 && PNG.every((b, i) => buf[i] === b)) {
     return { ext: "png", mime: MIME_BY_EXT.png };
   }
+  // WebP: RIFF....WEBP
   if (
     buf.length >= 12 &&
     buf.toString("ascii", 0, 4) === "RIFF" &&
     buf.toString("ascii", 8, 12) === "WEBP"
   ) {
     return { ext: "webp", mime: MIME_BY_EXT.webp };
+  }
+  // GIF: GIF87a or GIF89a
+  if (buf.length >= 6 && buf.toString("ascii", 0, 3) === "GIF") {
+    return { ext: "gif", mime: MIME_BY_EXT.gif };
+  }
+  // BMP: BM
+  if (buf.length >= 2 && buf[0] === 0x42 && buf[1] === 0x4d) {
+    return { ext: "bmp", mime: MIME_BY_EXT.bmp };
+  }
+  // TIFF: II (little-endian) or MM (big-endian)
+  if (
+    buf.length >= 4 &&
+    ((buf[0] === 0x49 && buf[1] === 0x49 && buf[2] === 0x2a && buf[3] === 0x00) ||
+      (buf[0] === 0x4d && buf[1] === 0x4d && buf[2] === 0x00 && buf[3] === 0x2a))
+  ) {
+    return { ext: "tiff", mime: MIME_BY_EXT.tiff };
+  }
+  // AVIF / HEIC / HEIF: ISO-BMFF with ftyp box
+  if (buf.length >= 12 && buf.toString("ascii", 4, 8) === "ftyp") {
+    const brand = buf.toString("ascii", 8, 12);
+    if (brand === "avif" || brand === "avis") {
+      return { ext: "avif", mime: MIME_BY_EXT.avif };
+    }
+    if (
+      brand === "heic" ||
+      brand === "heix" ||
+      brand === "hevc" ||
+      brand === "hevx" ||
+      brand === "mif1"
+    ) {
+      return { ext: "heic", mime: MIME_BY_EXT.heic };
+    }
   }
   return null;
 }

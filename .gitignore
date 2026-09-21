@@ -60,3 +60,6 @@ next-env.d.ts
 /android/capacitor-cordova-android-plugins/build/
 *.apk.old
 *.apk.bak
+
+# Local version backups
+/versions/v*/
