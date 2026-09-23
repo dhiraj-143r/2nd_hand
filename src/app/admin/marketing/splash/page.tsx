@@ -2,14 +2,14 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowLeft, Rocket } from "lucide-react";
 
-import { getCurrentUser, isAdmin } from "@/lib/auth/session";
+import { getCurrentUser, isAdminOrMarketing } from "@/lib/auth/session";
 import { db } from "@/lib/db";
 import { SplashConfigForm } from "@/components/admin/splash-config-form";
 
 export const metadata = { title: "Splash Screen" };
 
 export default async function SplashAdminPage() {
-  if (!isAdmin(await getCurrentUser())) notFound();
+  if (!(await isAdminOrMarketing(await getCurrentUser()))) notFound();
 
   let config = await db.siteConfig.findUnique({ where: { id: "global" } });
   if (!config) {

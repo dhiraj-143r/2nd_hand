@@ -3,13 +3,13 @@ import { notFound } from "next/navigation";
 import { ArrowLeft, Megaphone } from "lucide-react";
 
 import { BroadcastForm } from "@/components/admin/broadcast-form";
-import { getCurrentUser, isAdmin } from "@/lib/auth/session";
+import { getCurrentUser, isAdminOrMarketing } from "@/lib/auth/session";
 import { db } from "@/lib/db";
 
 export const metadata = { title: "Broadcast" };
 
 export default async function AdminBroadcastPage() {
-  if (!isAdmin(await getCurrentUser())) notFound();
+  if (!(await isAdminOrMarketing(await getCurrentUser()))) notFound();
 
   const campuses = await db.campus.findMany({
     orderBy: { name: "asc" },

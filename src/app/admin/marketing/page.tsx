@@ -14,7 +14,7 @@ import {
   Waves,
 } from "lucide-react";
 
-import { getCurrentUser, isAdmin } from "@/lib/auth/session";
+import { getCurrentUser, isAdminOrMarketing } from "@/lib/auth/session";
 
 export const metadata = { title: "Marketing" };
 
@@ -82,7 +82,7 @@ const tiles = [
 ];
 
 export default async function MarketingHubPage() {
-  if (!isAdmin(await getCurrentUser())) notFound();
+  if (!(await isAdminOrMarketing(await getCurrentUser()))) notFound();
 
   return (
     <div className="mx-auto w-full max-w-3xl px-4 py-6 md:px-6">

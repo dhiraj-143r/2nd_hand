@@ -2,14 +2,14 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowLeft, Image } from "lucide-react";
 
-import { getCurrentUser, isAdmin } from "@/lib/auth/session";
+import { getCurrentUser, isAdminOrMarketing } from "@/lib/auth/session";
 import { db } from "@/lib/db";
 import { MediaConfigForm } from "@/components/admin/media-config-form";
 
 export const metadata = { title: "Promo Banners" };
 
 export default async function MediaAdminPage() {
-  if (!isAdmin(await getCurrentUser())) notFound();
+  if (!(await isAdminOrMarketing(await getCurrentUser()))) notFound();
 
   const media = await db.marketingMedia.findMany({
     orderBy: { position: "asc" },

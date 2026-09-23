@@ -148,6 +148,12 @@ export default async function AdminPage() {
       description: "Splash screen, announcements, deals, greetings and activity toasts.",
       icon: Palette,
     },
+    {
+      href: "/admin/marketing-team",
+      title: "Marketing Team",
+      description: "Manage email access for your marketing team members.",
+      icon: Users,
+    },
   ];
 
   return (

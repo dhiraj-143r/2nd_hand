@@ -4,6 +4,7 @@ import {
   Bell,
   ChevronRight,
   Heart,
+  Megaphone,
   MessageCircle,
   MessageSquareHeart,
   Package,
@@ -13,7 +14,7 @@ import {
 
 import { LogoutButton } from "@/components/profile/logout-button";
 import { ProfileForm } from "@/components/profile/profile-form";
-import { getCurrentUser, isAdmin } from "@/lib/auth/session";
+import { getCurrentUser, isAdmin, isMarketing } from "@/lib/auth/session";
 import { db } from "@/lib/db";
 
 export const metadata = { title: "Your profile" };
@@ -119,6 +120,14 @@ export default async function ProfilePage() {
             icon={ShieldCheck}
             label="Admin"
             detail="Campuses, moderation & broadcasts"
+          />
+        )}
+        {!isAdmin(user) && (await isMarketing(user)) && (
+          <QuickLink
+            href="/marketing-panel"
+            icon={Megaphone}
+            label="Marketing Panel"
+            detail="Marketing & broadcast tools"
           />
         )}
       </div>

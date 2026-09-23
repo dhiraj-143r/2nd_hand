@@ -6,7 +6,7 @@
  */
 import { z } from "zod";
 
-import { requireAdmin } from "@/lib/auth/session";
+import { requireAdminOrMarketing } from "@/lib/auth/session";
 import { db } from "@/lib/db";
 import { badRequest, handleRouteError, notFound, ok, parseBody } from "@/lib/api";
 
@@ -25,7 +25,7 @@ type RouteContext = { params: Promise<{ id: string }> };
 
 export async function PUT(req: Request, ctx: RouteContext) {
   try {
-    await requireAdmin();
+    await requireAdminOrMarketing();
     const { id } = await ctx.params;
     if (!id) return badRequest("Missing greeting id");
 
@@ -47,7 +47,7 @@ export async function PUT(req: Request, ctx: RouteContext) {
 
 export async function DELETE(_req: Request, ctx: RouteContext) {
   try {
-    await requireAdmin();
+    await requireAdminOrMarketing();
     const { id } = await ctx.params;
     if (!id) return badRequest("Missing greeting id");
 

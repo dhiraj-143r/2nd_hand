@@ -3,7 +3,7 @@
  * PATCH  — batch reorder all entries.
  */
 import { z } from "zod";
-import { requireAdmin } from "@/lib/auth/session";
+import { requireAdminOrMarketing } from "@/lib/auth/session";
 import { db } from "@/lib/db";
 import { handleRouteError, ok, badRequest, parseBody } from "@/lib/api";
 
@@ -12,7 +12,7 @@ export async function DELETE(
   { params }: { params: Promise<{ id: string }> }
 ) {
   try {
-    await requireAdmin();
+    await requireAdminOrMarketing();
     const { id } = await params;
 
     const existing = await db.marketingMedia.findUnique({ where: { id } });
@@ -31,7 +31,7 @@ const reorderSchema = z.object({
 
 export async function PATCH(req: Request) {
   try {
-    await requireAdmin();
+    await requireAdminOrMarketing();
     const parsed = await parseBody(req, reorderSchema);
     if (parsed.error) return parsed.error;
 

@@ -2,14 +2,14 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowLeft, Target } from "lucide-react";
 
-import { getCurrentUser, isAdmin } from "@/lib/auth/session";
+import { getCurrentUser, isAdminOrMarketing } from "@/lib/auth/session";
 import { db } from "@/lib/db";
 import { DealManager } from "@/components/admin/deal-manager";
 
 export const metadata = { title: "Deal of the Day" };
 
 export default async function DealAdminPage() {
-  if (!isAdmin(await getCurrentUser())) notFound();
+  if (!(await isAdminOrMarketing(await getCurrentUser()))) notFound();
 
   const [deals, campuses] = await Promise.all([
     db.dealOfDay.findMany({

@@ -2,14 +2,14 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowLeft, Sparkles } from "lucide-react";
 
-import { getCurrentUser, isAdmin } from "@/lib/auth/session";
+import { getCurrentUser, isAdminOrMarketing } from "@/lib/auth/session";
 import { db } from "@/lib/db";
 import { GreetingsManager } from "@/components/admin/greetings-manager";
 
 export const metadata = { title: "Greetings" };
 
 export default async function GreetingsAdminPage() {
-  if (!isAdmin(await getCurrentUser())) notFound();
+  if (!(await isAdminOrMarketing(await getCurrentUser()))) notFound();
 
   const [greetings, config] = await Promise.all([
     db.greetingTemplate.findMany({

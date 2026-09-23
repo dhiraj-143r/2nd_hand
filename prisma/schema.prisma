@@ -587,3 +587,11 @@ model Bulletin {
   @@index([active, publishedAt(sort: Desc)])
   @@index([campusId, active])
 }
+
+/// Simple key-value store for app-wide settings manageable from the admin panel
+/// (e.g. marketing_emails). Avoids env-var-only config that needs a redeploy.
+model AppConfig {
+  key       String   @id
+  value     String
+  updatedAt DateTime @updatedAt
+}

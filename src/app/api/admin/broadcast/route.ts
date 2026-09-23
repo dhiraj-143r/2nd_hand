@@ -12,7 +12,7 @@
 import { z } from "zod";
 import { Category } from "@prisma/client";
 
-import { requireAdmin } from "@/lib/auth/session";
+import { requireAdminOrMarketing } from "@/lib/auth/session";
 import { db } from "@/lib/db";
 import {
   badRequest,
@@ -56,7 +56,7 @@ async function campusTargetExists(campusId: string): Promise<boolean> {
 
 export async function GET(req: Request) {
   try {
-    await requireAdmin();
+    await requireAdminOrMarketing();
 
     const url = new URL(req.url);
     const campusId = url.searchParams.get("campusId")?.trim() || "ALL";
@@ -79,7 +79,7 @@ export async function GET(req: Request) {
 
 export async function POST(req: Request) {
   try {
-    const actorId = (await requireAdmin()).id;
+    const actorId = (await requireAdminOrMarketing()).id;
 
     const { success, retryAfterSeconds } = await broadcastLimiter.limit(
       `admin-broadcast:${actorId}`

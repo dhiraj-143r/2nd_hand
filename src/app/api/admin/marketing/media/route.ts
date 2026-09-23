@@ -5,7 +5,7 @@
  * PUT  — update an existing entry
  */
 import { z } from "zod";
-import { requireAdmin } from "@/lib/auth/session";
+import { requireAdminOrMarketing } from "@/lib/auth/session";
 import { db } from "@/lib/db";
 import { handleRouteError, ok, parseBody, badRequest } from "@/lib/api";
 
@@ -49,7 +49,7 @@ const updateSchema = z.object({
 
 export async function GET() {
   try {
-    await requireAdmin();
+    await requireAdminOrMarketing();
     const media = await db.marketingMedia.findMany({
       orderBy: { position: "asc" },
     });
@@ -61,7 +61,7 @@ export async function GET() {
 
 export async function POST(req: Request) {
   try {
-    await requireAdmin();
+    await requireAdminOrMarketing();
     const parsed = await parseBody(req, createSchema);
     if (parsed.error) return parsed.error;
 
@@ -88,7 +88,7 @@ export async function POST(req: Request) {
 
 export async function PUT(req: Request) {
   try {
-    await requireAdmin();
+    await requireAdminOrMarketing();
     const parsed = await parseBody(req, updateSchema);
     if (parsed.error) return parsed.error;
 

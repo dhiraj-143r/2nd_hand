@@ -120,3 +120,91 @@ export async function requireAdmin(): Promise<SessionUser> {
   if (!isAdmin(user)) throw new NotFoundError();
   return user as SessionUser;
 }
+
+// ---------------------------------------------------------------------------
+// Marketing-team allowlist
+// ---------------------------------------------------------------------------
+
+/**
+ * Marketing email allowlist. Marketing access is granted to any authenticated
+ * user whose email appears in this list — they do NOT need role ADMIN.
+ *
+ * Sources (checked in order):
+ *   1. DB `AppConfig` row with key `marketing_emails` (comma-separated)
+ *   2. `MARKETING_EMAILS` env var (comma-separated, fallback)
+ *
+ * If both are empty / unset, no one has marketing access (fails closed).
+ * The DB source lets admins manage the list from the UI without a redeploy.
+ */
+let _marketingCache: { emails: Set<string>; ts: number } | null = null;
+const MARKETING_CACHE_TTL = 60_000; // 1 min
+
+export async function marketingEmailAllowlist(): Promise<Set<string>> {
+  const now = Date.now();
+  if (_marketingCache && now - _marketingCache.ts < MARKETING_CACHE_TTL) {
+    return _marketingCache.emails;
+  }
+
+  // 1. Try DB
+  let raw = "";
+  try {
+    const row = await db.appConfig.findUnique({
+      where: { key: "marketing_emails" },
+      select: { value: true },
+    });
+    if (row?.value) raw = row.value;
+  } catch {
+    // Table may not exist yet during first deploy — fall through to env
+  }
+
+  // 2. Fallback to env
+  if (!raw) raw = process.env.MARKETING_EMAILS ?? "";
+
+  const emails = new Set(
+    raw
+      .split(",")
+      .map((e) => e.trim().toLowerCase())
+      .filter(Boolean),
+  );
+
+  _marketingCache = { emails, ts: now };
+  return emails;
+}
+
+/** Call after updating marketing emails in the DB to bust the in-memory cache. */
+export function clearMarketingCache(): void {
+  _marketingCache = null;
+}
+
+/**
+ * Returns true if the user's email is on the marketing allowlist.
+ * Marketing users are regular USER accounts — no ADMIN role required.
+ */
+export async function isMarketing(
+  user: Pick<SessionUser, "email"> | null,
+): Promise<boolean> {
+  if (!user) return false;
+  const allow = await marketingEmailAllowlist();
+  if (allow.size === 0) return false; // fail closed
+  return allow.has(user.email.trim().toLowerCase());
+}
+
+/** True if the user is a full admin OR a marketing-team member. */
+export async function isAdminOrMarketing(
+  user: Pick<SessionUser, "role" | "email"> | null,
+): Promise<boolean> {
+  if (!user) return false;
+  if (isAdmin(user)) return true;
+  return isMarketing(user);
+}
+
+/**
+ * Gate for marketing-accessible routes. Returns the user if they are
+ * a full admin OR on the marketing allowlist. Throws NotFoundError for
+ * everyone else — same invisibility behaviour as requireAdmin().
+ */
+export async function requireAdminOrMarketing(): Promise<SessionUser> {
+  const user = await getCurrentUser();
+  if (!(await isAdminOrMarketing(user))) throw new NotFoundError();
+  return user as SessionUser;
+}

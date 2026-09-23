@@ -2,14 +2,14 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowLeft, Megaphone } from "lucide-react";
 
-import { getCurrentUser, isAdmin } from "@/lib/auth/session";
+import { getCurrentUser, isAdminOrMarketing } from "@/lib/auth/session";
 import { db } from "@/lib/db";
 import { AnnouncementsManager } from "@/components/admin/announcements-manager";
 
 export const metadata = { title: "Announcements" };
 
 export default async function AnnouncementsAdminPage() {
-  if (!isAdmin(await getCurrentUser())) notFound();
+  if (!(await isAdminOrMarketing(await getCurrentUser()))) notFound();
 
   const [announcements, campuses] = await Promise.all([
     db.announcement.findMany({

@@ -2,14 +2,14 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowLeft, Layers } from "lucide-react";
 
-import { getCurrentUser, isAdmin } from "@/lib/auth/session";
+import { getCurrentUser, isAdminOrMarketing } from "@/lib/auth/session";
 import { db } from "@/lib/db";
 import { SkeletonConfigForm } from "@/components/admin/skeleton-config-form";
 
 export const metadata = { title: "Skeleton Loading" };
 
 export default async function SkeletonAdminPage() {
-  if (!isAdmin(await getCurrentUser())) notFound();
+  if (!(await isAdminOrMarketing(await getCurrentUser()))) notFound();
 
   let config = await db.siteConfig.findUnique({ where: { id: "global" } });
   if (!config) {

@@ -5,7 +5,7 @@
  * PUT  — update an existing bulletin
  */
 import { z } from "zod";
-import { requireAdmin } from "@/lib/auth/session";
+import { requireAdminOrMarketing } from "@/lib/auth/session";
 import { db } from "@/lib/db";
 import { handleRouteError, ok, parseBody, badRequest } from "@/lib/api";
 import { sendPushToUsers } from "@/lib/push";
@@ -38,7 +38,7 @@ const updateSchema = z.object({
 
 export async function GET() {
   try {
-    await requireAdmin();
+    await requireAdminOrMarketing();
     const bulletins = await db.bulletin.findMany({
       orderBy: [{ pinned: "desc" }, { publishedAt: "desc" }],
     });
@@ -50,7 +50,7 @@ export async function GET() {
 
 export async function POST(req: Request) {
   try {
-    const admin = await requireAdmin();
+    const admin = await requireAdminOrMarketing();
     const parsed = await parseBody(req, createSchema);
     if (parsed.error) return parsed.error;
 
@@ -125,7 +125,7 @@ export async function POST(req: Request) {
 
 export async function PUT(req: Request) {
   try {
-    await requireAdmin();
+    await requireAdminOrMarketing();
     const parsed = await parseBody(req, updateSchema);
     if (parsed.error) return parsed.error;
 

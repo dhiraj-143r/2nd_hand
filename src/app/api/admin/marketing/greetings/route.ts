@@ -6,7 +6,7 @@
  */
 import { z } from "zod";
 
-import { requireAdmin } from "@/lib/auth/session";
+import { requireAdminOrMarketing } from "@/lib/auth/session";
 import { db } from "@/lib/db";
 import { handleRouteError, ok, parseBody } from "@/lib/api";
 
@@ -23,7 +23,7 @@ const createSchema = z.object({
 
 export async function GET() {
   try {
-    await requireAdmin();
+    await requireAdminOrMarketing();
     const greetings = await db.greetingTemplate.findMany({
       orderBy: [{ timeSlot: "asc" }, { priority: "desc" }],
     });
@@ -35,7 +35,7 @@ export async function GET() {
 
 export async function POST(req: Request) {
   try {
-    await requireAdmin();
+    await requireAdminOrMarketing();
     const parsed = await parseBody(req, createSchema);
     if (parsed.error) return parsed.error;
 

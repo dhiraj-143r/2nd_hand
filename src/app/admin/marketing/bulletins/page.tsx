@@ -3,13 +3,13 @@ import { notFound } from "next/navigation";
 import { ArrowLeft, Megaphone } from "lucide-react";
 
 import { BulletinsManager } from "@/components/admin/bulletins-manager";
-import { getCurrentUser, isAdmin } from "@/lib/auth/session";
+import { getCurrentUser, isAdminOrMarketing } from "@/lib/auth/session";
 import { db } from "@/lib/db";
 
 export const metadata = { title: "Bulletins · Admin" };
 
 export default async function AdminBulletinsPage() {
-  if (!isAdmin(await getCurrentUser())) notFound();
+  if (!(await isAdminOrMarketing(await getCurrentUser()))) notFound();
 
   const campuses = await db.campus.findMany({
     orderBy: { name: "asc" },

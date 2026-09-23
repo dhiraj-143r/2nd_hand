@@ -1,7 +1,7 @@
 /**
  * DELETE /api/admin/marketing/bulletins/:id — delete a bulletin.
  */
-import { requireAdmin } from "@/lib/auth/session";
+import { requireAdminOrMarketing } from "@/lib/auth/session";
 import { db } from "@/lib/db";
 import { handleRouteError, ok, badRequest } from "@/lib/api";
 
@@ -10,7 +10,7 @@ export async function DELETE(
   { params }: { params: Promise<{ id: string }> }
 ) {
   try {
-    await requireAdmin();
+    await requireAdminOrMarketing();
     const { id } = await params;
 
     const existing = await db.bulletin.findUnique({ where: { id } });

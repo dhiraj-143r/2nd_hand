@@ -6,7 +6,7 @@
  */
 import { z } from "zod";
 
-import { requireAdmin } from "@/lib/auth/session";
+import { requireAdminOrMarketing } from "@/lib/auth/session";
 import { db } from "@/lib/db";
 import { Prisma } from "@prisma/client";
 import { handleRouteError, ok, parseBody } from "@/lib/api";
@@ -32,7 +32,7 @@ async function getOrCreateConfig() {
 
 export async function GET() {
   try {
-    await requireAdmin();
+    await requireAdminOrMarketing();
     const config = await getOrCreateConfig();
     return ok({
       categoryAnimEnabled: config.categoryAnimEnabled,
@@ -46,7 +46,7 @@ export async function GET() {
 
 export async function PUT(req: Request) {
   try {
-    await requireAdmin();
+    await requireAdminOrMarketing();
     const parsed = await parseBody(req, updateSchema);
     if (parsed.error) return parsed.error;
 
